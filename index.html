@@ -7,11 +7,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bill" />
   <title>Bill — Spazio 3D</title>
+  <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231d4ed8'/%3E%3Ccircle cx='64' cy='66' r='31' fill='%23f8fafc'/%3E%3Cpath d='M36 56c4-18 52-18 56 0-8-6-48-6-56 0z' fill='%230f172a'/%3E%3Ccircle cx='52' cy='67' r='4.2' fill='%230f172a'/%3E%3Ccircle cx='76' cy='67' r='4.2' fill='%230f172a'/%3E%3Cpath d='M53 80q11 8 22 0' stroke='%230f172a' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231d4ed8'/%3E%3Ccircle cx='64' cy='66' r='31' fill='%23f8fafc'/%3E%3Cpath d='M36 56c4-18 52-18 56 0-8-6-48-6-56 0z' fill='%230f172a'/%3E%3Ccircle cx='52' cy='67' r='4.2' fill='%230f172a'/%3E%3Ccircle cx='76' cy='67' r='4.2' fill='%230f172a'/%3E%3Cpath d='M53 80q11 8 22 0' stroke='%230f172a' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #0d121a; color: #f8fafc;
+      overflow: hidden; background: #0d1b2a; color: #f8fafc;
     }
     #hud {
       position: fixed;
@@ -33,7 +35,7 @@
     }
     #topBox {
       display: flex; flex-direction: column; gap: 6px;
-      min-width: 175px; max-width: 240px; font-size: 12px;
+      min-width: 175px; max-width: 245px; font-size: 12px;
     }
     .titleRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .badge {
@@ -62,8 +64,8 @@
     #settingsMenu {
       display: none;
       margin-top: 8px;
-      width: 274px;
-      max-height: 70vh;
+      width: 282px;
+      max-height: 72vh;
       overflow-y: auto;
       z-index: 40;
     }
@@ -74,6 +76,23 @@
       margin: 8px 0 6px;
     }
     .secTitle:first-child { margin-top: 0; }
+    .colorRow {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    input[type="color"] {
+      width: 44px; height: 36px; padding: 2px;
+      border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(30, 41, 59, 0.95); cursor: pointer;
+    }
+    .colorHex { font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    .swatches {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .swatchBtn {
+      padding: 6px 8px; font-size: 11px; font-weight: 600;
+      border-radius: 8px; background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255,255,255,0.14); text-align: center;
+    }
     .toggles { display: flex; flex-direction: column; gap: 8px; }
     label { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; }
     input[type="checkbox"] { width: 17px; height: 17px; accent-color: #0ea5e9; }
@@ -84,7 +103,6 @@
       color: #f8fafc;
       font-size: 14px;
     }
-    select { padding: 8px 10px; width: 100%; }
     .divider {
       height: 1px; background: rgba(255, 255, 255, 0.1);
       margin: 10px 0;
@@ -97,7 +115,7 @@
       z-index: 25;
     }
     #log {
-      max-height: 118px; overflow-y: auto;
+      max-height: 124px; overflow-y: auto;
       margin-bottom: 8px; padding-right: 4px;
       font-size: 13px; line-height: 1.4;
     }
@@ -117,15 +135,7 @@
     .hint { font-size: 11px; color: #94a3b8; margin-top: 5px; line-height: 1.35; }
     .hint.ok { color: #6ee7b7; }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
-</head>
+  </head>
 <body>
   <div id="hud">
     <div class="panel" id="topBox">
@@ -133,25 +143,39 @@
         <strong>Bill</strong>
         <span class="badge" id="statusBadge">Caricamento...</span>
       </div>
-      <div id="envBadge" class="hint" style="margin-top: 0;">Ambiente: Spazio notturno</div>
+      <div id="envBadge" class="hint" style="margin-top: 0;">Colore sfondo: #0d1b2a</div>
     </div>
 
     <div class="gearWrap" id="gearWrap">
       <button id="gearBtn" type="button" title="Impostazioni" aria-label="Impostazioni">⚙️</button>
 
       <div class="panel" id="settingsMenu">
-        <div class="secTitle">Sfondo e ambiente</div>
-        <select id="bgSelect">
-          <option value="space">Spazio notturno</option>
-          <option value="beach">Spiaggia (mare, sabbia e onde)</option>
-          <option value="city">Città (grattacieli, traffico e luci)</option>
-          <option value="desert">Deserto (dune e cammello)</option>
+        <div class="secTitle">Colore sfondo monocolore</div>
+        <div class="colorRow">
+          <input type="color" id="bgColorPicker" value="#0d1b2a" aria-label="Scegli colore sfondo" />
+          <span class="colorHex" id="bgColorHex">#0D1B2A</span>
+        </div>
+        <div class="swatches">
+          <button type="button" class="swatchBtn" data-color="#0d1b2a">Blu Notte</button>
+          <button type="button" class="swatchBtn" data-color="#1e3a8a">Blu Reale</button>
+          <button type="button" class="swatchBtn" data-color="#1e293b">Ardesia</button>
+          <button type="button" class="swatchBtn" data-color="#134e4a">Petrolio</button>
+          <button type="button" class="swatchBtn" data-color="#312e81">Indaco</button>
+          <button type="button" class="swatchBtn" data-color="#3f2e21">Cuoio</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="secTitle">Posa braccia davanti a te</div>
+        <select id="armPoseSelect" style="padding: 8px 10px; width: 100%;">
+          <option value="idle">Rilassate lungo i fianchi (IDLE)</option>
+          <option value="crossed">Braccia incrociate</option>
         </select>
 
         <div class="divider"></div>
-        <div class="secTitle">Comportamento</div>
+        <div class="secTitle">Comportamento e dialogo</div>
         <div class="toggles">
-          <label><input type="checkbox" id="autoRoam" checked /> Si muove da solo</label>
+          <label><input type="checkbox" id="autoRoam" checked /> Si muove quando non parlo</label>
+          <label><input type="checkbox" id="proactiveTalk" checked /> Prende iniziativa se sto zitto</label>
           <label><input type="checkbox" id="voiceOut" checked /> Voce</label>
         </div>
 
@@ -165,89 +189,35 @@
 
   <div class="panel" id="chatbox">
     <div id="log">
-      <div class="msg"><strong>Bill:</strong> Ehi! Sto preparando il mio spazio. Appena carico, possiamo chiacchierare o posso muovermi da solo.</div>
+      <div class="msg"><strong>Bill:</strong> Sto arrivando davanti a te per salutarti...</div>
     </div>
     <div class="row">
-      <input type="text" id="promptInput" placeholder="Scrivi a Bill (es. 'vieni qui', 'cammina', 'salta')..." autocomplete="off" />
+      <input type="text" id="promptInput" placeholder="Parla con Bill o interrompilo quando vuoi..." autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" />
       <button id="sendBtn" type="button">Invia</button>
       <button id="micBtn" type="button" class="secondary" title="Parla">Mic</button>
     </div>
   </div>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    const ENVIRONMENTS = {
-      space: {
-        label: 'Spazio notturno',
-        bg: 0x090e17,
-        fogColor: 0x090e17,
-        fogNear: 14,
-        fogFar: 36,
-        floorColor: 0x162032,
-        floorRoughness: 0.85,
-        showGrid: true,
-        hemiSky: 0x93c5fd,
-        hemiGround: 0x1e293b,
-        hemiIntensity: 1.25,
-        dirColor: 0xe2e8f0,
-        dirIntensity: 2.0
-      },
-      beach: {
-        label: 'Spiaggia',
-        bg: 0x67d3ff,
-        fogColor: 0x9be5ff,
-        fogNear: 18,
-        fogFar: 48,
-        floorColor: 0xf4df9e,
-        floorRoughness: 0.92,
-        showGrid: false,
-        hemiSky: 0xe0f7ff,
-        hemiGround: 0xd9be75,
-        hemiIntensity: 1.45,
-        dirColor: 0xfff8dc,
-        dirIntensity: 2.35
-      },
-      city: {
-        label: 'Città',
-        bg: 0x172033,
-        fogColor: 0x1e293b,
-        fogNear: 16,
-        fogFar: 46,
-        floorColor: 0x262b34,
-        floorRoughness: 0.82,
-        showGrid: false,
-        hemiSky: 0x94a3b8,
-        hemiGround: 0x1e293b,
-        hemiIntensity: 1.25,
-        dirColor: 0xf8fafc,
-        dirIntensity: 2.1
-      },
-      desert: {
-        label: 'Deserto',
-        bg: 0xf0c282,
-        fogColor: 0xecc184,
-        fogNear: 16,
-        fogFar: 46,
-        floorColor: 0xdfb068,
-        floorRoughness: 0.96,
-        showGrid: false,
-        hemiSky: 0xfff5dc,
-        hemiGround: 0xb97b38,
-        hemiIntensity: 1.4,
-        dirColor: 0xfff1cc,
-        dirIntensity: 2.35
-      }
-    };
+    const DEFAULT_BG = '#0d1b2a';
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(ENVIRONMENTS.space.bg);
-    scene.fog = new THREE.Fog(ENVIRONMENTS.space.fogColor, ENVIRONMENTS.space.fogNear, ENVIRONMENTS.space.fogFar);
+    scene.background = new THREE.Color(DEFAULT_BG);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 140);
-    camera.position.set(0, 2.1, 5.2);
+    camera.position.set(0, 1.95, 4.8);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -260,227 +230,57 @@
     controls.target.set(0, 1.0, 0);
     controls.update();
 
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 1.25);
+    const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.35);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xe2e8f0, 2.0);
-    dirLight.position.set(5, 10, 6);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.1);
+    dirLight.position.set(4, 9, 6);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x162032, roughness: 0.85 });
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), floorMat);
+    // Pedana neutra discreta sotto Bill per dargli appoggio senza creare scenari esterni
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 64), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(24, 24, 0x475569, 0x243042);
-    scene.add(grid);
-
-    const beachGroup = new THREE.Group();
-    const cityGroup = new THREE.Group();
-    const desertGroup = new THREE.Group();
-    beachGroup.visible = false;
-    cityGroup.visible = false;
-    desertGroup.visible = false;
-    scene.add(beachGroup, cityGroup, desertGroup);
-
-    const sandMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(90, 90, 32, 32),
-      new THREE.MeshStandardMaterial({ color: 0xf4df9e, roughness: 0.94 })
-    );
-    sandMesh.rotation.x = -Math.PI / 2;
-    sandMesh.position.set(0, -0.02, 8);
-    sandMesh.receiveShadow = true;
-    beachGroup.add(sandMesh);
-
-    const seaGeo = new THREE.PlaneGeometry(110, 65, 80, 48);
-    seaGeo.rotateX(-Math.PI / 2);
-    const seaPosAttr = seaGeo.attributes.position;
-    const seaBaseY = new Float32Array(seaPosAttr.count);
-    for (let i = 0; i < seaPosAttr.count; i++) {
-      seaBaseY[i] = seaPosAttr.getY(i);
-    }
-    const seaMat = new THREE.MeshStandardMaterial({
-      color: 0x0284c7,
-      roughness: 0.25,
-      metalness: 0.15,
-      transparent: true,
-      opacity: 0.9
-    });
-    const seaMesh = new THREE.Mesh(seaGeo, seaMat);
-    seaMesh.position.set(0, 0.06, -24);
-    beachGroup.add(seaMesh);
-        const foamLines = [];
-    for (let i = 0; i < 4; i++) {
-      const foam = new THREE.Mesh(
-        new THREE.BoxGeometry(58, 0.04, 0.35),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5, transparent: true, opacity: 0.72 })
-      );
-      foam.position.set(0, 0.03, -6 - i * 4.5);
-      beachGroup.add(foam);
-      foamLines.push({ mesh: foam, baseZ: -6 - i * 4.5, phase: i * 1.4 });
-    }
-
-    const roadA = new THREE.Mesh(
-      new THREE.BoxGeometry(80, 0.03, 5.2),
-      new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.85 })
-    );
-    roadA.position.set(0, 0.005, -9.5);
-    cityGroup.add(roadA);
-
-    const roadB = new THREE.Mesh(
-      new THREE.BoxGeometry(5.2, 0.03, 80),
-      new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.85 })
-    );
-    roadB.position.set(11.5, 0.005, 0);
-    cityGroup.add(roadB);
-
-    const buildingColors = [0x334155, 0x475569, 0x1e293b, 0x3b4d6b, 0x526077];
-    const towerPositions = [
-      [-14, -17, 4.5, 16, 4.5],
-      [-7.5, -18, 5.2, 22, 5.0],
-      [-1.5, -19, 4.8, 26, 4.8],
-      [4.5, -18, 5.5, 19, 5.2],
-      [16.5, -16, 5.0, 24, 5.0],
-      [-17, -9, 4.6, 14, 4.6],
-      [17, -4, 4.8, 21, 4.8],
-      [17, 5, 5.2, 17, 5.0],
-      [-16, 7, 4.5, 13, 4.5]
-    ];
-    towerPositions.forEach(([x, z, w, h, d], idx) => {
-      const bMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({
-          color: buildingColors[idx % buildingColors.length],
-          roughness: 0.55,
-          metalness: 0.25
-        })
-      );
-      bMesh.position.set(x, h / 2 - 0.02, z);
-      bMesh.castShadow = true;
-      bMesh.receiveShadow = true;
-      cityGroup.add(bMesh);
-
-      const winStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.78, h * 0.72, d + 0.08),
-        new THREE.MeshStandardMaterial({
-          color: 0xfde68a,
-          emissive: 0xfbbf24,
-          emissiveIntensity: idx % 2 === 0 ? 0.55 : 0.25,
-          roughness: 0.3
-        })
-      );
-      winStrip.position.set(x, h * 0.52, z);
-      cityGroup.add(winStrip);
-    });
-
-    const trafficCars = [];
-    const carPalette = [0xef4444, 0xf59e0b, 0x38bdf8, 0xf8fafc, 0x22c55e];
-    for (let i = 0; i < 6; i++) {
-      const horiz = i < 3;
-      const car = new THREE.Mesh(
-        new THREE.BoxGeometry(horiz ? 1.8 : 1.05, 0.75, horiz ? 1.05 : 1.8),
-        new THREE.MeshStandardMaterial({ color: carPalette[i % carPalette.length], roughness: 0.4 })
-      );
-      const dir = i % 2 === 0 ? 1 : -1;
-      const pos = -22 + i * 7.5;
-      if (horiz) {
-        car.position.set(pos, 0.38, -9.5 + (dir > 0 ? 1.1 : -1.1));
-      } else {
-        car.position.set(11.5 + (dir > 0 ? 1.1 : -1.1), 0.38, pos);
-      }
-      cityGroup.add(car);
-      trafficCars.push({ mesh: car, horiz, dir, speed: 5.5 + (i % 3) * 1.6, limit: 26 });
-    }
-
-    const duneMat = new THREE.MeshStandardMaterial({ color: 0xd99b4e, roughness: 0.95 });
-    const duneSpecs = [
-      [-12, 1.4, -14, 14, 3.2, 9],
-      [4, 1.8, -17, 18, 4.0, 11],
-      [16, 1.2, -11, 13, 2.8, 8],
-      [-15, 1.1, 4, 11, 2.4, 8]
-    ];
-    duneSpecs.forEach(([x, y, z, rx, ry, rz]) => {
-      const dune = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), duneMat);
-      dune.scale.set(rx, ry, rz);
-      dune.position.set(x, y - ry * 0.55, z);
-      dune.receiveShadow = true;
-      desertGroup.add(dune);
-    });
-
-    const camelGroup = new THREE.Group();
-    const camelMat = new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.88 });
-    const camelBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 0.9), camelMat);
-    camelBody.position.set(0, 1.35, 0);
-    camelBody.castShadow = true;
-    camelGroup.add(camelBody);
-
-    const hump1 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), camelMat);
-    hump1.scale.set(1.1, 0.95, 0.9);
-    hump1.position.set(-0.35, 1.8, 0);
-    camelGroup.add(hump1);
-
-    const hump2 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), camelMat);
-    hump2.scale.set(1.05, 0.9, 0.9);
-    hump2.position.set(0.42, 1.78, 0);
-    camelGroup.add(hump2);
-
-    const camelNeck = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.05, 0.35), camelMat);
-    camelNeck.position.set(1.15, 1.85, 0);
-    camelNeck.rotation.z = -0.35;
-    camelGroup.add(camelNeck);
-
-    const camelHead = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.36), camelMat);
-    camelHead.position.set(1.52, 2.32, 0);
-    camelGroup.add(camelHead);
-
-    const camelLegs = [];
-    const legCoords = [
-      [-0.75, 0.65, -0.3],
-      [-0.75, 0.65, 0.3],
-      [0.75, 0.65, -0.3],
-      [0.75, 0.65, 0.3]
-    ];
-    legCoords.forEach(([lx, ly, lz], idx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.25, 0.22), camelMat);
-      leg.position.set(lx, ly, lz);
-      leg.castShadow = true;
-      camelGroup.add(leg);
-      camelLegs.push({ mesh: leg, phase: idx % 2 === 0 ? 0 : Math.PI });
-    });
-
-    camelGroup.position.set(-6, 0, -11.5);
-    camelGroup.scale.setScalar(1.15);
-    desertGroup.add(camelGroup);
-
-    const bgSelect = document.getElementById('bgSelect');
+    const bgColorPicker = document.getElementById('bgColorPicker');
+    const bgColorHex = document.getElementById('bgColorHex');
     const envBadge = document.getElementById('envBadge');
 
-    function applyEnvironment(key) {
-      const env = ENVIRONMENTS[key] || ENVIRONMENTS.space;
-      scene.background = new THREE.Color(env.bg);
-      scene.fog = new THREE.Fog(env.fogColor, env.fogNear, env.fogFar);
-      floorMat.color.setHex(env.floorColor);
-      floorMat.roughness = env.floorRoughness;
-      floor.visible = key === 'space' || key === 'city';
-      grid.visible = env.showGrid;
-      beachGroup.visible = key === 'beach';
-      cityGroup.visible = key === 'city';
-      desertGroup.visible = key === 'desert';
-      hemiLight.color.setHex(env.hemiSky);
-      hemiLight.groundColor.setHex(env.hemiGround);
-      hemiLight.intensity = env.hemiIntensity;
-      dirLight.color.setHex(env.dirColor);
-      dirLight.intensity = env.dirIntensity;
-      envBadge.textContent = `Ambiente: ${env.label}`;
-      localStorage.setItem('bill_env', key);
+    function applySolidColor(hexColor) {
+      const cleanHex = /^#[0-9a-fA-F]{6}$/.test(hexColor) ? hexColor.toLowerCase() : DEFAULT_BG;
+      scene.background = new THREE.Color(cleanHex);
+      document.body.style.backgroundColor = cleanHex;
+      bgColorPicker.value = cleanHex;
+      bgColorHex.textContent = cleanHex.toUpperCase();
+      envBadge.textContent = `Sfondo: ${cleanHex.toUpperCase()}`;
+
+      const col = new THREE.Color(cleanHex);
+      const lum = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
+      floorMat.color.copy(col).lerp(new THREE.Color(lum > 0.45 ? 0x000000 : 0xffffff), 0.14);
+      localStorage.setItem('bill_solid_bg', cleanHex);
     }
 
-    const savedEnv = localStorage.getItem('bill_env') || 'space';
-    bgSelect.value = ENVIRONMENTS[savedEnv] ? savedEnv : 'space';
-    applyEnvironment(bgSelect.value);
-    bgSelect.addEventListener('change', (e) => applyEnvironment(e.target.value));
+    const savedBg = localStorage.getItem('bill_solid_bg') || DEFAULT_BG;
+    applySolidColor(savedBg);
+
+    bgColorPicker.addEventListener('input', (e) => applySolidColor(e.target.value));
+    document.querySelectorAll('.swatchBtn').forEach((btn) => {
+      btn.addEventListener('click', () => applySolidColor(btn.dataset.color));
+    });
+
+    const armPoseSelect = document.getElementById('armPoseSelect');
+    const savedArmPose = localStorage.getItem('bill_arm_pose') || 'idle';
+    armPoseSelect.value = savedArmPose === 'crossed' ? 'crossed' : 'idle';
+    armPoseSelect.addEventListener('change', (e) => {
+      localStorage.setItem('bill_arm_pose', e.target.value);
+    });
 
     let bill = null;
     let mixer = null;
@@ -495,8 +295,8 @@
       rightUpperArm: null,
       leftForeArm: null,
       rightForeArm: null,
-      spine: null,
-      head: null
+      leftHand: null,
+      rightHand: null
     };
 
     function findArmBones(root) {
@@ -515,11 +315,11 @@
         if (!armBones.rightForeArm && (n.includes('forearm.r') || n.includes('lower_arm.r') || n.includes('rightforearm') || n.includes('forearm_r') || n.includes('r_forearm'))) {
           armBones.rightForeArm = obj;
         }
-        if (!armBones.spine && (n.includes('spine') || n.includes('chest'))) {
-          armBones.spine = obj;
+        if (!armBones.leftHand && (n.includes('hand.l') || n.includes('hand_l') || n.includes('lefthand'))) {
+          armBones.leftHand = obj;
         }
-        if (!armBones.head && n.includes('head')) {
-          armBones.head = obj;
+        if (!armBones.rightHand && (n.includes('hand.r') || n.includes('hand_r') || n.includes('righthand'))) {
+          armBones.rightHand = obj;
         }
       });
     }
@@ -529,44 +329,64 @@
       );
     }
 
-    function applyHandsBehindBackPose(dt, isWalking) {
+    // Applica braccia abbassate lungo il corpo con oscillazione naturale al passo,
+    // oppure braccia incrociate morbide senza forzare rotazioni estreme.
+    function applyNaturalArmsPose(dt, isWalking, facingUserIdle) {
       const isLocomotion = isWalking || /walk|run|sprint|sneak|crouch|jog|move/.test(currentAnimName);
       if (isLocomotion) {
-        walkPhase += dt * (isWalking ? 6.8 : 5.0);
+        walkPhase += dt * (isWalking ? 6.2 : 4.8);
       } else {
-        walkPhase += dt * 1.4;
+        walkPhase += dt * 1.3;
       }
 
-      const subtleSwing = isLocomotion ? Math.sin(walkPhase) * 0.07 : Math.sin(walkPhase) * 0.015;
+      const swing = isLocomotion ? Math.sin(walkPhase) * 0.24 : Math.sin(walkPhase) * 0.015;
+      const elbowFollow = isLocomotion ? -Math.abs(Math.cos(walkPhase)) * 0.14 : 0;
+      const useCrossed = !isLocomotion && facingUserIdle && armPoseSelect.value === 'crossed';
 
+      if (useCrossed) {
+        if (armBones.leftUpperArm) {
+          armBones.leftUpperArm.rotation.x = -0.32;
+          armBones.leftUpperArm.rotation.y = 0.22;
+          armBones.leftUpperArm.rotation.z = -0.14;
+        }
+        if (armBones.rightUpperArm) {
+          armBones.rightUpperArm.rotation.x = -0.32;
+          armBones.rightUpperArm.rotation.y = -0.22;
+          armBones.rightUpperArm.rotation.z = 0.14;
+        }
+        if (armBones.leftForeArm) {
+          armBones.leftForeArm.rotation.x = -0.95;
+          armBones.leftForeArm.rotation.y = 0.45;
+          armBones.leftForeArm.rotation.z = 0;
+        }
+        if (armBones.rightForeArm) {
+          armBones.rightForeArm.rotation.x = -0.95;
+          armBones.rightForeArm.rotation.y = -0.45;
+          armBones.rightForeArm.rotation.z = 0;
+        }
+        return;
+      }
+
+      // Posizione abbassata lungo il corpo: oscillazione opposta a gambe/passo
       if (armBones.leftUpperArm) {
-        armBones.leftUpperArm.rotation.x = 0.42 + subtleSwing;
-        armBones.leftUpperArm.rotation.z = 0.14;
-        armBones.leftUpperArm.rotation.y = -0.15;
+        armBones.leftUpperArm.rotation.x = -swing;
+        armBones.leftUpperArm.rotation.y = 0;
+        armBones.leftUpperArm.rotation.z = -0.06;
       }
       if (armBones.rightUpperArm) {
-        armBones.rightUpperArm.rotation.x = 0.42 - subtleSwing;
-        armBones.rightUpperArm.rotation.z = -0.14;
-        armBones.rightUpperArm.rotation.y = 0.15;
+        armBones.rightUpperArm.rotation.x = swing;
+        armBones.rightUpperArm.rotation.y = 0;
+        armBones.rightUpperArm.rotation.z = 0.06;
       }
       if (armBones.leftForeArm) {
-        armBones.leftForeArm.rotation.x = -0.88;
-        armBones.leftForeArm.rotation.y = -0.25;
+        armBones.leftForeArm.rotation.x = elbowFollow;
+        armBones.leftForeArm.rotation.y = 0;
+        armBones.leftForeArm.rotation.z = 0;
       }
       if (armBones.rightForeArm) {
-        armBones.rightForeArm.rotation.x = -0.88;
-        armBones.rightForeArm.rotation.y = 0.25;
-      }
-
-      if (!isLocomotion) {
-        if (armBones.spine) {
-          armBones.spine.rotation.x *= 0.5;
-          armBones.spine.rotation.z *= 0.5;
-        }
-        if (armBones.head) {
-          armBones.head.rotation.x *= 0.5;
-          armBones.head.rotation.z *= 0.5;
-        }
+        armBones.rightForeArm.rotation.x = elbowFollow;
+        armBones.rightForeArm.rotation.y = 0;
+        armBones.rightForeArm.rotation.z = 0;
       }
     }
 
@@ -588,8 +408,19 @@
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'it-IT';
+        u.rate = 1.03;
         window.speechSynthesis.speak(u);
       } catch (_) {}
+    }
+
+    const chatHistory = [];
+    let lastUserInteractionAt = performance.now();
+    let nextInitiativeAt = performance.now() + 22000;
+    let hasGreetedOnStartup = false;
+
+    function markUserActivity() {
+      lastUserInteractionAt = performance.now();
+      nextInitiativeAt = performance.now() + 24000 + Math.random() * 10000;
     }
 
     function playAnimationByKey(key) {
@@ -636,10 +467,10 @@
       moving: false,
       overrideUntil: 0,
       faceCameraOnArrive: false,
-      speed: 1.35,
+      speed: 1.45,
       jumpTimer: 0,
       jumpDuration: 0.75,
-      jumpHeight: 0.95
+      jumpHeight: 0.9
     };
 
     function triggerRealJump() {
@@ -655,9 +486,9 @@
       if (camDir.lengthSq() < 0.0001) camDir.set(0, 0, -1);
       camDir.normalize();
 
-      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 2.2);
+      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 2.3);
       spot.y = 0;
-      const maxRadius = 7.5;
+      const maxRadius = 6.5;
       if (spot.length() > maxRadius) {
         spot.setLength(maxRadius);
       }
@@ -673,15 +504,15 @@
       bill.quaternion.slerp(qTarget, 0.25);
     }
 
-    function comeInFrontOfUser(durationMs = 14000) {
+    function comeInFrontOfUser(durationMs = 18000, greetMessage = '') {
       if (!bill) return;
       roam.target.copy(getFrontOfUserPosition());
       const dist = Math.hypot(roam.target.x - bill.position.x, roam.target.z - bill.position.z);
       roam.overrideUntil = performance.now() + durationMs;
       roam.waitTimer = durationMs / 1000;
-      if (dist > 0.35) {
+      if (dist > 0.3) {
         roam.moving = true;
-        roam.speed = 1.65;
+        roam.speed = 1.75;
         roam.faceCameraOnArrive = true;
         playMatchingAnim(['walk', 'sneak', 'crouch']);
       } else {
@@ -689,15 +520,19 @@
         roam.faceCameraOnArrive = true;
         playMatchingAnim(['idle', 'breath']);
       }
+      if (greetMessage) {
+        appendLog('Bill', greetMessage);
+        speak(greetMessage);
+      }
     }
 
     function pickTarget() {
-      const r = Math.random() * 6.0;
+      const r = 1.6 + Math.random() * 4.8;
       const a = Math.random() * Math.PI * 2;
       roam.target.set(Math.cos(a) * r, 0, Math.sin(a) * r);
       roam.moving = true;
       roam.faceCameraOnArrive = false;
-      roam.speed = 1.3;
+      roam.speed = 1.35;
       playMatchingAnim(['walk', 'sneak', 'crouch']);
     }
 
@@ -712,7 +547,7 @@
       if (val) {
         localStorage.setItem('bill_gemini_key', val);
         gearBtn.classList.add('activeKey');
-        keyHint.textContent = 'Chiave salvata su questo iPhone. Bill usa Gemini per rispondere.';
+        keyHint.textContent = 'Chiave salvata su questo iPhone. Bill usa Gemini per conversare.';
         keyHint.classList.add('ok');
       } else {
         localStorage.removeItem('bill_gemini_key');
@@ -742,6 +577,8 @@
           }
         });
         findArmBones(bill);
+        // Posiziona Bill leggermente spostato e lo fa avanzare verso chi guarda
+        bill.position.set(0, 0, -2.4);
         scene.add(bill);
 
         mixer = new THREE.AnimationMixer(bill);
@@ -753,9 +590,14 @@
         });
 
         playMatchingAnim(['idle', 'breath', 'stand']);
-        pickTarget();
         setStatus(`${clipNames.length} animazioni`);
-        appendLog('Bill', 'Ci sono! Ora puoi parlarmi o lasciarmi esplorare.');
+
+        if (!hasGreetedOnStartup) {
+          hasGreetedOnStartup = true;
+          const greeting = 'Ciao! Sono Bill, benvenuto. Sono qui davanti a te: parliamo pure o dimmi cosa fare!';
+          chatHistory.push({ role: 'model', text: greeting });
+          comeInFrontOfUser(18000, greeting);
+        }
       },
       (xhr) => {
         if (xhr.total > 0) {
@@ -770,13 +612,24 @@
       }
     );
 
-    async function callGemini(apiKey, userText) {
+    async function callGemini(apiKey, userText, isInitiative = false) {
       const safeClips = clipNames.filter((n) => !isWeirdOrAggressiveAnim(n));
-      const prompt = `Sei Bill, un personaggio 3D autonomo, simpatico e diretto che vive nel suo spazio 3D su iPhone.
-Rispondi SOLO con un oggetto JSON valido con questa struttura:
-{"reply":"risposta naturale e breve in italiano","anim_name":"uno dei nomi esatti della lista qui sotto oppure vuoto","move":"wander|approach|stop","jump":false}
-Lista esatta animazioni disponibili: ${JSON.stringify(safeClips)}
-Messaggio dell'utente: ${userText}`;
+      const historySnippet = chatHistory.slice(-8).map((m) => `${m.role === 'user' ? 'Utente' : 'Bill'}: ${m.text}`).join('\n');
+      const prompt = isInitiative
+        ? `Sei Bill, un personaggio 3D vivo, brillante, naturale e conversazionale su iPhone.
+L'utente è in silenzio da un po'. Prendi l'iniziativa in modo spontaneo e coinvolgente (una battuta, un pensiero curioso, una domanda aperta o la voglia di fare un giro). L'utente può interromperti in qualsiasi momento.
+Rispondi SOLO con un oggetto JSON valido:
+{"reply":"risposta naturale e breve in italiano","anim_name":"uno dei nomi esatti della lista oppure vuoto","move":"wander|approach|stop","jump":false}
+Lista animazioni disponibili: ${JSON.stringify(safeClips)}
+Storico recente:
+${historySnippet}`
+        : `Sei Bill, un personaggio 3D vivo, espressivo, naturale e colloquiale su iPhone. Mantieni il filo del discorso, parla in modo fluido e umano senza frasi robotiche.
+Rispondi SOLO con un oggetto JSON valido:
+{"reply":"risposta naturale in italiano","anim_name":"uno dei nomi esatti della lista oppure vuoto","move":"wander|approach|stop","jump":false}
+Lista animazioni disponibili: ${JSON.stringify(safeClips)}
+Storico recente:
+${historySnippet}
+Nuovo messaggio dell'utente: ${userText}`;
 
       const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
       let lastError = null;
@@ -812,11 +665,92 @@ Messaggio dell'utente: ${userText}`;
       throw lastError || new Error('Nessun modello disponibile');
     }
 
+    function buildLocalInitiative() {
+      const ideas = [
+        { reply: 'Tutto tranquillo qui... vuoi che facciamo due chiacchiere o preferisci che vada a fare un giro?', anim_name: 'idle', move: 'wander', jump: false },
+        { reply: 'Ho appena notato quanto è pulito questo sfondo. Che colore ti ispira oggi?', anim_name: 'idle', move: 'approach', jump: false },
+        { reply: 'Se hai voglia di cambiare aria o provare un salto, basta un cenno e ci sono!', anim_name: 'idle', move: 'stop', jump: false },
+        { reply: 'Io intanto esploro un po\' lo spazio intorno, ma se vuoi dirmi qualcosa interrompimi pure!', anim_name: 'walk', move: 'wander', jump: false }
+      ];
+      return ideas[Math.floor(Math.random() * ideas.length)];
+    }
+
+    function buildLocalReply(userText) {
+      const low = userText.toLowerCase();
+      if (low.includes('ciao') || low.includes('buongiorno') || low.includes('buonasera') || low.includes('ehi')) {
+        return { reply: 'Ciao! Che bello sentirti. Di cosa ti va di parlare oggi?', anim_name: 'idle', move: 'approach', jump: false };
+      }
+      if (low.includes('come ti chiami') || low.includes('chi sei')) {
+        return { reply: 'Sono Bill! Vivo qui con te e posso chiacchierare, muovermi o prendere iniziativa se restiamo in silenzio.', anim_name: 'idle', move: 'approach', jump: false };
+      }
+      if (/\bsalt/.test(low)) {
+        return { reply: 'Subito, guarda che salto!', anim_name: 'jump', move: 'stop', jump: true };
+      }
+      if (low.includes('vieni') || low.includes('avvicina') || low.includes('qui')) {
+        return { reply: 'Eccomi proprio davanti a te. Dimmi pure!', anim_name: 'walk', move: 'approach', jump: false };
+      }
+      if (low.includes('cammin') || low.includes('gira') || low.includes('muov')) {
+        return { reply: 'Va bene, faccio un giro tranquillo muovendo le braccia al passo.', anim_name: 'walk', move: 'wander', jump: false };
+      }
+      if (low.includes('ferm')) {
+        return { reply: 'Perfetto, resto qui fermo ad ascoltarti.', anim_name: 'idle', move: 'stop', jump: false };
+      }
+      if (low.endsWith('?')) {
+        return { reply: `Bella domanda su "${userText}". Dal mio punto di vista è una cosa interessante: tu cosa ne pensi?`, anim_name: 'idle', move: 'approach', jump: false };
+      }
+      return {
+        reply: `Ti seguo benissimo: "${userText}". Vuoi approfondire questo discorso o cambiare argomento?`,
+        anim_name: 'idle',
+        move: 'approach',
+        jump: false
+      };
+    }
+      async function triggerInitiative() {
+      if (!bill) return;
+      if (!document.getElementById('proactiveTalk').checked) return;
+
+      markUserActivity();
+      setStatus('Bill parla...');
+      const apiKey = apiKeyInput.value.trim();
+      let decision = null;
+
+      if (apiKey) {
+        try {
+          decision = await callGemini(apiKey, '', true);
+        } catch (_) {}
+      }
+      if (!decision) {
+        decision = buildLocalInitiative();
+      }
+
+      chatHistory.push({ role: 'model', text: decision.reply });
+      appendLog('Bill', decision.reply);
+      speak(decision.reply);
+
+      if (decision.jump) {
+        triggerRealJump();
+      } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
+        const ok = playAnimationByKey(decision.anim_name);
+        if (!ok) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
+      }
+
+      if (decision.move === 'wander') {
+        roam.overrideUntil = 0;
+        pickTarget();
+      } else if (decision.move === 'approach') {
+        comeInFrontOfUser(14000);
+      }
+      setStatus(`${clipNames.length} animazioni`);
+    }
+
     async function askBill(userText) {
+      markUserActivity();
+      chatHistory.push({ role: 'user', text: userText });
       appendLog('Tu', userText, 'user');
+
       const low = userText.toLowerCase();
       const wantsJump = /\bsalt/.test(low);
-      const wantsWalk = /\bcammin|\bmuov|\bavvicin|\bvieni/.test(low);
+      const wantsWalk = /\bcammin|\bgira|\bmuov/.test(low);
 
       if (wantsJump) {
         roam.moving = false;
@@ -824,7 +758,7 @@ Messaggio dell'utente: ${userText}`;
         roam.overrideUntil = performance.now() + 12000;
         triggerRealJump();
       } else if (!wantsWalk) {
-        comeInFrontOfUser(14000);
+        comeInFrontOfUser(16000);
         playMatchingAnim(['idle', 'breath']);
       }
       setStatus('Penso...');
@@ -834,7 +768,7 @@ Messaggio dell'utente: ${userText}`;
 
       if (apiKey) {
         try {
-          decision = await callGemini(apiKey, userText);
+          decision = await callGemini(apiKey, userText, false);
         } catch (e) {
           console.error(e);
           appendLog('Sistema', `Errore chiave/AI: ${e.message}`, 'err');
@@ -842,26 +776,10 @@ Messaggio dell'utente: ${userText}`;
       }
 
       if (!decision) {
-        if (low.includes('come ti chiami') || low.includes('chi sei')) {
-          decision = { reply: 'Mi chiamo Bill! Sono qui davanti a te.', anim_name: 'idle', move: 'stop', jump: false };
-        } else if (wantsJump) {
-          decision = { reply: 'Ecco il mio salto! Guarda qui!', anim_name: 'jump', move: 'stop', jump: true };
-        } else if (low.includes('vieni') || low.includes('avvicina')) {
-          decision = { reply: 'Subito, vengo proprio davanti a te!', anim_name: 'walk', move: 'approach', jump: false };
-        } else if (low.includes('cammin')) {
-          decision = { reply: 'Perfetto, cammino con le braccia dietro la schiena!', anim_name: 'walk', move: 'wander', jump: false };
-        } else if (low.includes('ferm')) {
-          decision = { reply: 'Ok, resto fermo qui composto.', anim_name: 'idle', move: 'stop', jump: false };
-        } else {
-          decision = {
-            reply: `Ho sentito: "${userText}". Sono qui, dimmi pure!`,
-            anim_name: 'idle',
-            move: 'stop',
-            jump: false
-          };
-        }
+        decision = buildLocalReply(userText);
       }
 
+      chatHistory.push({ role: 'model', text: decision.reply });
       appendLog('Bill', decision.reply);
       speak(decision.reply);
 
@@ -876,7 +794,7 @@ Messaggio dell'utente: ${userText}`;
         roam.overrideUntil = 0;
         pickTarget();
       } else if (!wantsJump && !decision.jump) {
-        comeInFrontOfUser(14000);
+        comeInFrontOfUser(16000);
       }
       setStatus(bill ? `${clipNames.length} animazioni` : 'Pronto');
     }
@@ -898,16 +816,32 @@ Messaggio dell'utente: ${userText}`;
       }
     });
 
-    document.getElementById('sendBtn').addEventListener('click', () => {
-      const inp = document.getElementById('promptInput');
-      const txt = inp.value.trim();
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    function submitPrompt() {
+      const txt = promptInput.value.trim();
       if (!txt) return;
-      inp.value = '';
+      promptInput.value = '';
       askBill(txt);
+    }
+
+    promptInput.addEventListener('input', () => markUserActivity());
+    promptInput.addEventListener('focus', () => {
+      markUserActivity();
+      if (bill) comeInFrontOfUser(16000);
     });
 
-    document.getElementById('promptInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') document.getElementById('sendBtn').click();
+    sendBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      submitPrompt();
+    });
+
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitPrompt();
+      }
     });
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -917,7 +851,8 @@ Messaggio dell'utente: ${userText}`;
       rec.lang = 'it-IT';
       micBtn.addEventListener('click', () => {
         try {
-          comeInFrontOfUser(15000);
+          markUserActivity();
+          comeInFrontOfUser(16000);
           rec.start();
           setStatus('Ascolto...');
         } catch (_) {}
@@ -928,58 +863,15 @@ Messaggio dell'utente: ${userText}`;
       micBtn.style.display = 'none';
     }
 
-    function updateScenery(elapsed, dt) {
-      if (beachGroup.visible) {
-        for (let i = 0; i < seaPosAttr.count; i++) {
-          const x = seaPosAttr.getX(i);
-          const z = seaPosAttr.getZ(i);
-          const wave = Math.sin(x * 0.25 + elapsed * 2.2) * 0.14 + Math.cos(z * 0.4 + elapsed * 2.8) * 0.16;
-          seaPosAttr.setY(i, seaBaseY[i] + wave);
-        }
-        seaPosAttr.needsUpdate = true;
-        seaGeo.computeVertexNormals();
-
-        foamLines.forEach((f) => {
-          const cycle = (Math.sin(elapsed * 1.4 + f.phase) + 1) * 0.5;
-          f.mesh.position.z = f.baseZ + cycle * 2.4;
-          f.mesh.material.opacity = 0.35 + cycle * 0.45;
-        });
-      }
-
-      if (cityGroup.visible) {
-        trafficCars.forEach((c) => {
-          if (c.horiz) {
-            c.mesh.position.x += c.dir * c.speed * dt;
-            if (c.mesh.position.x > c.limit) c.mesh.position.x = -c.limit;
-            if (c.mesh.position.x < -c.limit) c.mesh.position.x = c.limit;
-          } else {
-            c.mesh.position.z += c.dir * c.speed * dt;
-            if (c.mesh.position.z > c.limit) c.mesh.position.z = -c.limit;
-            if (c.mesh.position.z < -c.limit) c.mesh.position.z = c.limit;
-          }
-        });
-      }
-
-      if (desertGroup.visible) {
-        camelGroup.position.x += 0.75 * dt;
-        if (camelGroup.position.x > 16) camelGroup.position.x = -16;
-        camelGroup.position.y = Math.abs(Math.sin(elapsed * 2.4)) * 0.04;
-        camelLegs.forEach((l) => {
-          l.mesh.rotation.x = Math.sin(elapsed * 3.4 + l.phase) * 0.28;
-        });
-      }
-    }
-
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.1);
-      const elapsed = clock.elapsedTime;
-      updateScenery(elapsed, dt);
+      const now = performance.now();
 
       const autoRoam = document.getElementById('autoRoam').checked;
-      const now = performance.now();
       let isWalkingNow = false;
+      let facingUserIdle = false;
 
       if (bill) {
         if (roam.jumpTimer > 0) {
@@ -994,36 +886,40 @@ Messaggio dell'utente: ${userText}`;
           bill.position.y = 0;
         }
 
-        if (autoRoam || now < roam.overrideUntil) {
-          if (roam.moving) {
-            const dir = new THREE.Vector3().subVectors(roam.target, bill.position);
-            dir.y = 0;
-            const dist = dir.length();
-            if (dist > 0.15) {
-              isWalkingNow = true;
-              dir.normalize();
-              const yaw = Math.atan2(dir.x, dir.z);
-              const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
-              bill.quaternion.slerp(qTarget, Math.min(1, dt * 6));
-              bill.position.addScaledVector(dir, roam.speed * dt);
-            } else {
-              roam.moving = false;
-              roam.waitTimer = roam.faceCameraOnArrive ? 10 : (2 + Math.random() * 3);
-              playMatchingAnim(['idle', 'breath']);
-            }
-          } else if (roam.faceCameraOnArrive && now < roam.overrideUntil) {
-            faceTowardCamera();
-          } else if (autoRoam && now >= roam.overrideUntil) {
-            roam.faceCameraOnArrive = false;
-            roam.waitTimer -= dt;
-            if (roam.waitTimer <= 0) pickTarget();
+        if (roam.moving) {
+          const dir = new THREE.Vector3().subVectors(roam.target, bill.position);
+          dir.y = 0;
+          const dist = dir.length();
+          if (dist > 0.14) {
+            isWalkingNow = true;
+            dir.normalize();
+            const yaw = Math.atan2(dir.x, dir.z);
+            const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
+            bill.quaternion.slerp(qTarget, Math.min(1, dt * 6.5));
+            bill.position.addScaledVector(dir, roam.speed * dt);
+          } else {
+            roam.moving = false;
+            roam.waitTimer = roam.faceCameraOnArrive ? 12 : (2 + Math.random() * 3);
+            playMatchingAnim(['idle', 'breath']);
           }
+        } else if (roam.faceCameraOnArrive && now < roam.overrideUntil) {
+          faceTowardCamera();
+          facingUserIdle = true;
+        } else if (autoRoam && now >= roam.overrideUntil) {
+          roam.faceCameraOnArrive = false;
+          roam.waitTimer -= dt;
+          if (roam.waitTimer <= 0) pickTarget();
+        }
+
+        // Iniziativa autonoma quando non c'è interazione da un po'
+        if (now >= nextInitiativeAt && !roam.moving) {
+          triggerInitiative();
         }
       }
 
       if (mixer) {
         mixer.update(dt);
-        applyHandsBehindBackPose(dt, isWalkingNow);
+        applyNaturalArmsPose(dt, isWalkingNow, facingUserIdle);
       }
 
       controls.update();
