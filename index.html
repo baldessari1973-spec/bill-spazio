@@ -179,7 +179,7 @@
     <div class="panel" id="topBox">
       <div class="titleRow">
         <strong>Bill</strong>
-        <span class="badge" id="statusBadge">Caricamento...</span>
+        <span class="badge" id="statusBadge">Avvio...</span>
       </div>
       <div id="envBadge" class="hint" style="margin-top: 0;">Sfondo: #0D1B2A</div>
       <div id="scaleBadge" class="hint" style="margin-top: 0;">Scala: 1.00x</div>
@@ -187,8 +187,7 @@
 
     <div class="gearWrap" id="gearWrap">
       <button id="gearBtn" type="button" title="Impostazioni" aria-label="Impostazioni">⚙️</button>
-
-      <div class="panel" id="settingsMenu">
+            <div class="panel" id="settingsMenu">
         <div class="secTitle">Data e ora</div>
         <div class="infoBoxRow">
           <span id="dateBadge">Caricamento data...</span>
@@ -256,16 +255,30 @@
       <button id="micBtn" type="button" class="secondary" title="Parla">Mic</button>
     </div>
   </div>
-       <script type="module">
-    const __bootBadge = document.getElementById('statusBadge');
-    if (__bootBadge) __bootBadge.textContent = 'Carico THREE...';
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
-    if (__bootBadge) __bootBadge.textContent = 'Carico Controls...';
-    import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js';
+  <script type="module">
+    const statusBadge = document.getElementById('statusBadge');
+    function setStatus(txt) { if (statusBadge) statusBadge.textContent = txt; }
 
-    if (__bootBadge) __bootBadge.textContent = 'Carico GLTF...';
-    import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
+    function appendLog(who, text, type = '') {
+      const log = document.getElementById('log');
+      if (!log) return;
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      div.innerHTML = `<strong>${who}:</strong> ${text}`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    window.addEventListener('error', (e) => {
+      setStatus('Errore JS');
+      appendLog('Sistema', e.message || 'Errore JavaScript', 'err');
+    });
+
+    window.addEventListener('unhandledrejection', (e) => {
+      setStatus('Errore Promise');
+      appendLog('Sistema', e.reason?.message || String(e.reason || 'Errore promessa'), 'err');
+    });
 
     const DEFAULT_BG = '#0d1b2a';
 
@@ -291,40 +304,6 @@
     refreshClockBadge();
     setInterval(refreshClockBadge, 15000);
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(DEFAULT_BG);
-
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 140);
-    camera.position.set(0, 1.9, 4.7);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    document.body.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.enableRotate = false;
-    controls.enablePan = false;
-    controls.enableZoom = false;
-    controls.target.set(0, 1.0, 0);
-    controls.update();
-
-    const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.35);
-    scene.add(hemiLight);
-
-    const dirLight = new THREE.DirectionalLight(0xffffff, 2.1);
-    dirLight.position.set(4, 9, 6);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 64), floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
     const PALETTE_36 = [
       '#ffffff', '#f1f5f9', '#cbd5e1', '#94a3b8', '#64748b', '#334155', '#1e293b', '#0d1b2a', '#090d16',
       '#172554', '#1e3a8a', '#1d4ed8', '#2563eb', '#0284c7', '#0ea5e9', '#0f766e', '#14b8a6', '#10b981',
@@ -340,6 +319,18 @@
     const hueSlider = document.getElementById('hueSlider');
     const lightSlider = document.getElementById('lightSlider');
 
+    let scene = null;
+    let camera = null;
+    let renderer = null;
+    let controls = null;
+    let floorMat = null;
+    let bill = null;
+    let mixer = null;
+    let currentAction = null;
+    const actionsByName = {};
+    const clipNames = [];
+    const armBones = { leftUpperArm: null, rightUpperArm: null };
+
     function hslToHex(h, s, l) {
       s /= 100; l /= 100;
       const k = (n) => (n + h / 30) % 12;
@@ -351,18 +342,23 @@
 
     function applySolidColor(hexColor, syncSliders = true) {
       const cleanHex = /^#[0-9a-fA-F]{6}$/.test(hexColor) ? hexColor.toLowerCase() : DEFAULT_BG;
-      scene.background = new THREE.Color(cleanHex);
       document.body.style.backgroundColor = cleanHex;
       colorDot.style.backgroundColor = cleanHex;
       nativeColorPicker.value = cleanHex;
       bgColorHex.textContent = cleanHex.toUpperCase();
       envBadge.textContent = `Sfondo: ${cleanHex.toUpperCase()}`;
 
-      const col = new THREE.Color(cleanHex);
-      const lum = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
-      floorMat.color.copy(col).lerp(new THREE.Color(lum > 0.45 ? 0x000000 : 0xffffff), 0.14);
+      if (scene && window.__THREE) {
+        scene.background = new window.__THREE.Color(cleanHex);
+        if (floorMat) {
+          const col = new window.__THREE.Color(cleanHex);
+          const lum = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
+          floorMat.color.copy(col).lerp(new window.__THREE.Color(lum > 0.45 ? 0x000000 : 0xffffff), 0.14);
+        }
+      }
 
-      if (syncSliders) {
+      if (syncSliders && window.__THREE) {
+        const col = new window.__THREE.Color(cleanHex);
         const hsl = { h: 0, s: 0, l: 0 };
         col.getHSL(hsl);
         hueSlider.value = Math.round(hsl.h * 360);
@@ -395,9 +391,8 @@
     hueSlider.addEventListener('input', onSliderColorChange);
     lightSlider.addEventListener('input', onSliderColorChange);
     nativeColorPicker.addEventListener('input', (e) => applySolidColor(e.target.value, true));
-    applySolidColor(localStorage.getItem('bill_solid_bg') || DEFAULT_BG, true);
-
-    const armPoseSelect = document.getElementById('armPoseSelect');
+    applySolidColor(localStorage.getItem('bill_solid_bg') || DEFAULT_BG, false);
+        const armPoseSelect = document.getElementById('armPoseSelect');
     armPoseSelect.value = localStorage.getItem('bill_arm_pose') === 'crossed' ? 'crossed' : 'idle';
 
     const MIN_SCALE = 0.45;
@@ -418,13 +413,6 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') localStorage.setItem('bill_scale', String(currentBillScale));
     });
-
-    let bill = null;
-    let mixer = null;
-    let currentAction = null;
-    const actionsByName = {};
-    const clipNames = [];
-    const armBones = { leftUpperArm: null, rightUpperArm: null };
 
     function findArmBones(root) {
       root.traverse((obj) => {
@@ -449,18 +437,6 @@
       if (armPoseSelect.value === 'crossed') return;
       if (armBones.leftUpperArm) armBones.leftUpperArm.rotation.z += 0.08;
       if (armBones.rightUpperArm) armBones.rightUpperArm.rotation.z -= 0.08;
-    }
-
-    const statusBadge = document.getElementById('statusBadge');
-    function setStatus(txt) { statusBadge.textContent = txt; }
-
-    function appendLog(who, text, type = '') {
-      const log = document.getElementById('log');
-      const div = document.createElement('div');
-      div.className = `msg ${type}`;
-      div.innerHTML = `<strong>${who}:</strong> ${text}`;
-      log.appendChild(div);
-      log.scrollTop = log.scrollHeight;
     }
 
     function speak(text) {
@@ -510,7 +486,8 @@
         playMatchingAnim(['idle', 'breath', 'stand']);
       }
     });
-        const chatHistory = [];
+
+    const chatHistory = [];
     let nextInitiativeAt = performance.now() + 24000;
     let hasGreetedOnStartup = false;
 
@@ -519,18 +496,17 @@
     }
 
     const roam = {
-      target: new THREE.Vector3(), waitTimer: 0, moving: false,
+      target: { x: 0, y: 0, z: 0 }, waitTimer: 0, moving: false,
       overrideUntil: 0, faceCameraOnArrive: false, speed: 1.45,
       jumpTimer: 0, jumpDuration: 0.75, jumpHeight: 0.9
     };
-
-    function triggerRealJump() {
+        function triggerRealJump() {
       if (!bill) return;
       roam.jumpTimer = roam.jumpDuration;
       playMatchingAnim(['jump', 'leap', 'hop', 'idle', 'breath']);
     }
 
-    function getFrontOfUserPosition() {
+    function getFrontOfUserPosition(THREE) {
       const camDir = new THREE.Vector3();
       camera.getWorldDirection(camDir);
       camDir.y = 0;
@@ -542,15 +518,17 @@
       return spot;
     }
 
-    function faceTowardCamera() {
-      if (!bill) return;
+    function faceTowardCamera(THREE) {
+      if (!bill || !camera) return;
       const yaw = Math.atan2(camera.position.x - bill.position.x, camera.position.z - bill.position.z);
       bill.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), 0.25);
     }
 
     function comeInFrontOfUser(durationMs = 18000, greetMessage = '') {
-      if (!bill) return;
-      roam.target.copy(getFrontOfUserPosition());
+      const THREE = window.__THREE;
+      if (!bill || !THREE) return;
+      const pos = getFrontOfUserPosition(THREE);
+      roam.target.x = pos.x; roam.target.y = pos.y; roam.target.z = pos.z;
       const dist = Math.hypot(roam.target.x - bill.position.x, roam.target.z - bill.position.z);
       roam.overrideUntil = performance.now() + durationMs;
       roam.waitTimer = durationMs / 1000;
@@ -567,7 +545,9 @@
     function pickTarget() {
       const r = 1.6 + Math.random() * 4.8;
       const a = Math.random() * Math.PI * 2;
-      roam.target.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      roam.target.x = Math.cos(a) * r;
+      roam.target.y = 0;
+      roam.target.z = Math.sin(a) * r;
       roam.moving = true; roam.faceCameraOnArrive = false; roam.speed = 1.35;
       playMatchingAnim(['walk', 'sneak', 'crouch']);
     }
@@ -597,52 +577,6 @@
     if (savedKey) { apiKeyInput.value = savedKey; updateKeyUI(); }
     apiKeyInput.addEventListener('input', updateKeyUI);
     apiKeyInput.addEventListener('change', updateKeyUI);
-    window.addEventListener('error', (e) => {
-      setStatus('Errore script');
-      appendLog('Sistema', e.message || 'Errore JavaScript', 'err');
-    });
-    window.addEventListener('unhandledrejection', (e) => {
-      setStatus('Errore rete/3D');
-      appendLog('Sistema', e.reason?.message || String(e.reason || 'Errore promessa'), 'err');
-    });
-    const loader = new GLTFLoader();
-    loader.load(
-      './bill.glb',
-      (gltf) => {
-        bill = gltf.scene;
-        bill.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
-        findArmBones(bill);
-        bill.scale.setScalar(currentBillScale);
-        bill.position.set(0, 0, -2.2);
-        scene.add(bill);
-
-        mixer = new THREE.AnimationMixer(bill);
-        gltf.animations.forEach((clip, i) => {
-          const rawName = clip.name || `anim_${i + 1}`;
-          clipNames.push(rawName);
-          actionsByName[rawName.toLowerCase()] = mixer.clipAction(clip);
-        });
-
-        playMatchingAnim(armPoseSelect.value === 'crossed' ? ['cross', 'crossed', 'idle'] : ['idle', 'breath', 'stand']);
-        setStatus(`${clipNames.length} animazioni`);
-
-        if (!hasGreetedOnStartup) {
-          hasGreetedOnStartup = true;
-          const dtInfo = getItalianDateTimeInfo();
-          const greeting = `Ciao! Oggi è ${dtInfo.fullDate} e sono le ${dtInfo.time}. Sono qui davanti a te: dimmi pure!`;
-          chatHistory.push({ role: 'model', text: greeting });
-          comeInFrontOfUser(18000, greeting);
-        }
-      },
-      (xhr) => {
-        if (xhr.total > 0) setStatus(`Carico ${Math.min(100, Math.round((xhr.loaded / xhr.total) * 100))}%`);
-      },
-          (err) => {
-        console.error(err);
-        setStatus('Errore bill.glb');
-        appendLog('Bill', `Errore caricamento ./bill.glb: ${err?.message || err}`, 'err');
-      }
-    );
 
     async function callGemini(apiKey, userText, isInitiative = false) {
       const safeClips = clipNames.filter((n) => !isWeirdOrAggressiveAnim(n));
@@ -667,7 +601,7 @@ Storico recente:
 ${historySnippet}
 Nuovo messaggio dell'utente: ${userText}`;
 
-      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+      const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
       let lastError = null;
       for (const modelName of models) {
         try {
@@ -740,7 +674,8 @@ Nuovo messaggio dell'utente: ${userText}`;
         anim_name: 'idle', move: 'approach', jump: false
       };
     }
-        async function triggerInitiative() {
+
+    async function triggerInitiative() {
       if (!bill || !document.getElementById('proactiveTalk').checked) return;
       markUserActivity();
       setStatus('Bill parla...');
@@ -817,44 +752,12 @@ Nuovo messaggio dell'utente: ${userText}`;
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
-    renderer.domElement.addEventListener('touchstart', (e) => {
-      if (!bill) return;
-      markUserActivity();
-      if (e.touches.length === 1) {
-        gestureMode = 'rotate';
-        lastSingleX = e.touches[0].clientX;
-      } else if (e.touches.length >= 2) {
-        gestureMode = 'pinch';
-        initialPinchDist = Math.max(10, getTouchDistance(e.touches[0], e.touches[1]));
-        initialPinchScale = currentBillScale;
-      }
-    }, { passive: true });
-
-    renderer.domElement.addEventListener('touchmove', (e) => {
-      if (!bill) return;
-      markUserActivity();
-      if (e.touches.length >= 2) {
-        gestureMode = 'pinch';
-        const dist = Math.max(10, getTouchDistance(e.touches[0], e.touches[1]));
-        applyBillScale(initialPinchScale * (dist / Math.max(10, initialPinchDist)));
-      } else if (e.touches.length === 1 && gestureMode === 'rotate') {
-        const dx = e.touches[0].clientX - lastSingleX;
-        lastSingleX = e.touches[0].clientX;
-        bill.rotation.y += dx * 0.014;
-        roam.overrideUntil = performance.now() + 8000;
-      }
-    }, { passive: true });
-
-    renderer.domElement.addEventListener('touchend', (e) => {
-      if (e.touches.length === 0) gestureMode = null;
-      else if (e.touches.length === 1) { gestureMode = 'rotate'; lastSingleX = e.touches[0].clientX; }
-    }, { passive: true });
-
     const pencilBtn = document.getElementById('pencilBtn');
     const chatbox = document.getElementById('chatbox');
     const closeChatBtn = document.getElementById('closeChatBtn');
     const promptInput = document.getElementById('promptInput');
-    const sendBtn = document.getElementById('sendBtn');
+    const sendBtn = document.getElementById
+    ('sendBtn');
 
     function openChatbox() {
       markUserActivity();
@@ -917,64 +820,200 @@ Nuovo messaggio dell'utente: ${userText}`;
       micBtn.style.display = 'none';
     }
 
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.1);
-      const now = performance.now();
-      const autoRoam = document.getElementById('autoRoam').checked;
+    async function init3D() {
+      try {
+        setStatus('Importo THREE...');
+        const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+        window.__THREE = THREE;
 
-      if (bill) {
-        if (roam.jumpTimer > 0) {
-          roam.jumpTimer = Math.max(0, roam.jumpTimer - dt);
-          const progress = 1 - roam.jumpTimer / roam.jumpDuration;
-          bill.position.y = Math.sin(progress * Math.PI) * roam.jumpHeight;
-          if (roam.jumpTimer === 0) { bill.position.y = 0; playMatchingAnim(['idle', 'breath']); }
-        } else {
-          bill.position.y = 0;
-        }
+        setStatus('Importo Controls...');
+        const { OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js');
 
-        if (roam.moving) {
-          const dir = new THREE.Vector3().subVectors(roam.target, bill.position);
-          dir.y = 0;
-          const dist = dir.length();
-          if (dist > 0.14) {
-            dir.normalize();
-            const yaw = Math.atan2(dir.x, dir.z);
-            const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
-            bill.quaternion.slerp(qTarget, Math.min(1, dt * 6.5));
-            bill.position.addScaledVector(dir, roam.speed * dt);
-          } else {
-            roam.moving = false;
-            roam.waitTimer = roam.faceCameraOnArrive ? 12 : (2 + Math.random() * 3);
-            playMatchingAnim(['idle', 'breath']);
+        setStatus('Importo GLTF...');
+        const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js');
+
+        setStatus('Scena 3D...');
+        scene = new THREE.Scene();
+        const savedBg = localStorage.getItem('bill_solid_bg') || DEFAULT_BG;
+        scene.background = new THREE.Color(savedBg);
+
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 140);
+        camera.position.set(0, 1.9, 4.7);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.enableRotate = false;
+        controls.enablePan = false;
+        controls.enableZoom = false;
+        controls.target.set(0, 1.0, 0);
+        controls.update();
+
+        const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.35);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 2.1);
+        dirLight.position.set(4, 9, 6);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
+        const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 64), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        applySolidColor(savedBg, true);
+
+        renderer.domElement.addEventListener('touchstart', (e) => {
+          if (!bill) return;
+          markUserActivity();
+          if (e.touches.length === 1) {
+            gestureMode = 'rotate';
+            lastSingleX = e.touches[0].clientX;
+          } else if (e.touches.length >= 2) {
+            gestureMode = 'pinch';
+            initialPinchDist = Math.max(10, getTouchDistance(e.touches[0], e.touches[1]));
+            initialPinchScale = currentBillScale;
           }
-        } else if (roam.faceCameraOnArrive && now < roam.overrideUntil && gestureMode !== 'rotate') {
-          faceTowardCamera();
-        } else if (autoRoam && now >= roam.overrideUntil && gestureMode !== 'rotate') {
-          roam.faceCameraOnArrive = false;
-          roam.waitTimer -= dt;
-          if (roam.waitTimer <= 0) pickTarget();
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchmove', (e) => {
+          if (!bill) return;
+          markUserActivity();
+          if (e.touches.length >= 2) {
+            gestureMode = 'pinch';
+            const dist = Math.max(10, getTouchDistance(e.touches[0], e.touches[1]));
+            applyBillScale(initialPinchScale * (dist / Math.max(10, initialPinchDist)));
+          } else if (e.touches.length === 1 && gestureMode === 'rotate') {
+            const dx = e.touches[0].clientX - lastSingleX;
+            lastSingleX = e.touches[0].clientX;
+            bill.rotation.y += dx * 0.014;
+            roam.overrideUntil = performance.now() + 8000;
+          }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchend', (e) => {
+          if (e.touches.length === 0) gestureMode = null;
+          else if (e.touches.length === 1) { gestureMode = 'rotate'; lastSingleX = e.touches[0].clientX; }
+        }, { passive: true });
+
+        window.addEventListener('resize', () => {
+          if (!camera || !renderer) return;
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+        function animate() {
+          requestAnimationFrame(animate);
+          const dt = Math.min(clock.getDelta(), 0.1);
+          const now = performance.now();
+          const autoRoam = document.getElementById('autoRoam').checked;
+
+          if (bill) {
+            if (roam.jumpTimer > 0) {
+              roam.jumpTimer = Math.max(0, roam.jumpTimer - dt);
+              const progress = 1 - roam.jumpTimer / roam.jumpDuration;
+              bill.position.y = Math.sin(progress * Math.PI) * roam.jumpHeight;
+              if (roam.jumpTimer === 0) { bill.position.y = 0; playMatchingAnim(['idle', 'breath']); }
+            } else {
+              bill.position.y = 0;
+            }
+
+            if (roam.moving) {
+              const dir = new THREE.Vector3(
+                roam.target.x - bill.position.x,
+                0,
+                roam.target.z - bill.position.z
+              );
+              const dist = dir.length();
+              if (dist > 0.14) {
+                dir.normalize();
+                const yaw = Math.atan2(dir.x, dir.z);
+                const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
+                bill.quaternion.slerp(qTarget, Math.min(1, dt * 6.5));
+                bill.position.addScaledVector(dir, roam.speed * dt);
+              } else {
+                roam.moving = false;
+                roam.waitTimer = roam.faceCameraOnArrive ? 12 : (2 + Math.random() * 3);
+                playMatchingAnim(['idle', 'breath']);
+              }
+            } else if (roam.faceCameraOnArrive && now < roam.overrideUntil && gestureMode !== 'rotate') {
+              faceTowardCamera(THREE);
+            } else if (autoRoam && now >= roam.overrideUntil && gestureMode !== 'rotate') {
+              roam.faceCameraOnArrive = false;
+              roam.waitTimer -= dt;
+              if (roam.waitTimer <= 0) pickTarget();
+            }
+
+            if (now >= nextInitiativeAt && !roam.moving) triggerInitiative();
+          }
+
+          if (mixer) {
+            mixer.update(dt);
+            applySlightlySeparatedArms();
+          }
+
+          controls.update();
+          renderer.render(scene, camera);
         }
+        animate();
 
-        if (now >= nextInitiativeAt && !roam.moving) triggerInitiative();
+        setStatus('Carico bill.glb...');
+        const loader = new GLTFLoader();
+        loader.load(
+          './bill.glb',
+          (gltf) => {
+            bill = gltf.scene;
+            bill.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
+            findArmBones(bill);
+            bill.scale.setScalar(currentBillScale);
+            bill.position.set(0, 0, -2.2);
+            scene.add(bill);
+
+            mixer = new THREE.AnimationMixer(bill);
+            gltf.animations.forEach((clip, i) => {
+              const rawName = clip.name || `anim_${i + 1}`;
+              clipNames.push(rawName);
+              actionsByName[rawName.toLowerCase()] = mixer.clipAction(clip);
+            });
+
+            playMatchingAnim(armPoseSelect.value === 'crossed' ? ['cross', 'crossed', 'idle'] : ['idle', 'breath', 'stand']);
+            setStatus(`${clipNames.length} animazioni`);
+
+            if (!hasGreetedOnStartup) {
+              hasGreetedOnStartup = true;
+              const dtInfo = getItalianDateTimeInfo();
+              const greeting = `Ciao! Oggi è ${dtInfo.fullDate} e sono le ${dtInfo.time}. Sono qui davanti a te: dimmi pure!`;
+              chatHistory.push({ role: 'model', text: greeting });
+              comeInFrontOfUser(18000, greeting);
+            }
+          },
+          (xhr) => {
+            if (xhr.total > 0) setStatus(`Carico ${Math.min(100, Math.round((xhr.loaded / xhr.total) * 100))}%`);
+          },
+          (err) => {
+            console.error(err);
+            setStatus('Errore bill.glb');
+            appendLog('Bill', `Errore caricamento ./bill.glb: ${err?.message || err}`, 'err');
+          }
+        );
+      } catch (err) {
+        console.error(err);
+        setStatus('Errore 3D');
+        appendLog('Sistema', `Avvio 3D fallito: ${err?.message || err}`, 'err');
       }
-
-      if (mixer) {
-        mixer.update(dt);
-        applySlightlySeparatedArms();
-      }
-
-      controls.update();
-      renderer.render(scene, camera);
     }
-    animate();
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    init3D();
   </script>
 </body>
 </html>
+    
