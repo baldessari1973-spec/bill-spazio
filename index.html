@@ -173,6 +173,14 @@
     .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; line-height: 1.35; }
     .hint.ok { color: #6ee7b7; }
   </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="hud">
@@ -823,14 +831,14 @@ Nuovo messaggio dell'utente: ${userText}`;
     async function init3D() {
       try {
         setStatus('Importo THREE...');
-        const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+              const THREE = await import('three');
         window.__THREE = THREE;
 
         setStatus('Importo Controls...');
-        const { OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js');
+                const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
 
         setStatus('Importo GLTF...');
-        const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js');
+               const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 
         setStatus('Scena 3D...');
         scene = new THREE.Scene();
