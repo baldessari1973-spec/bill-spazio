@@ -599,7 +599,14 @@
     if (savedKey) { apiKeyInput.value = savedKey; updateKeyUI(); }
     apiKeyInput.addEventListener('input', updateKeyUI);
     apiKeyInput.addEventListener('change', updateKeyUI);
-
+    window.addEventListener('error', (e) => {
+      setStatus('Errore script');
+      appendLog('Sistema', e.message || 'Errore JavaScript', 'err');
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      setStatus('Errore rete/3D');
+      appendLog('Sistema', e.reason?.message || String(e.reason || 'Errore promessa'), 'err');
+    });
     const loader = new GLTFLoader();
     loader.load(
       './bill.glb',
@@ -632,10 +639,10 @@
       (xhr) => {
         if (xhr.total > 0) setStatus(`Carico ${Math.min(100, Math.round((xhr.loaded / xhr.total) * 100))}%`);
       },
-      (err) => {
+          (err) => {
         console.error(err);
         setStatus('Errore bill.glb');
-        appendLog('Bill', 'Non riesco a trovare bill.glb accanto a index.html.', 'err');
+        appendLog('Bill', `Errore caricamento ./bill.glb: ${err?.message || err}`, 'err');
       }
     );
 
