@@ -496,11 +496,11 @@
     });
 
     const chatHistory = [];
-    let nextInitiativeAt = performance.now() + 24000;
+    let nextInitiativeAt = performance.now() + 8000;
     let hasGreetedOnStartup = false;
 
     function markUserActivity() {
-      nextInitiativeAt = performance.now() + 25000 + Math.random() * 10000;
+      nextInitiativeAt = performance.now() + 14000 + Math.random() * 6000;
     }
 
     const roam = {
@@ -515,7 +515,7 @@
     }
 
     function getFrontOfUserPosition(THREE) {
-      const camDir = new THREE.Vector3();
+      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 3.5);
       camera.getWorldDirection(camDir);
       camDir.y = 0;
       if (camDir.lengthSq() < 0.0001) camDir.set(0, 0, -1);
@@ -609,7 +609,7 @@ Storico recente:
 ${historySnippet}
 Nuovo messaggio dell'utente: ${userText}`;
 
-      const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+      const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
       let lastError = null;
       for (const modelName of models) {
         try {
@@ -633,15 +633,58 @@ Nuovo messaggio dell'utente: ${userText}`;
       throw lastError || new Error('Nessun modello disponibile');
     }
 
-    function buildLocalInitiative() {
+        function buildLocalInitiative() {
       const dtInfo = getItalianDateTimeInfo();
       const ideas = [
-        { reply: `Sai che oggi è ${dtInfo.weekday}? Come sta andando questo ${dtInfo.weekday.toLowerCase()}?`, anim_name: 'idle', move: 'approach', jump: false },
-        { reply: 'Tutto tranquillo qui... vuoi che facciamo due chiacchiere o preferisci che vada a fare un giro?', anim_name: 'idle', move: 'wander', jump: false },
-        { reply: 'Se hai voglia di cambiare colore allo sfondo o farmi fare un salto, basta un cenno!', anim_name: 'idle', move: 'stop', jump: false },
-        { reply: 'Io intanto faccio due passi qui intorno, ma se vuoi dirmi qualcosa interrompimi pure!', anim_name: 'walk', move: 'wander', jump: false }
+        { reply: `Ehi, siamo già alle ${dtInfo.time} di ${dtInfo.weekday.toLowerCase()}... che si dice di bello?`, anim_name: 'idle', move: 'approach', jump: false },
+        { reply: 'Guarda che bel salto riesco a fare anche senza che me lo chiedi!', anim_name: 'jump', move: 'stop', jump: true },
+        { reply: 'Io intanto faccio due passi qui intorno così non arrugginisco... batti un colpo quando vuoi!', anim_name: 'walk', move: 'wander', jump: false },
+        { reply: 'Non stiamo mica in biblioteca! Vuoi parlare di storia, fare un calcolo al volo o cambiare colore allo sfondo?', anim_name: 'idle', move: 'approach', jump: false },
+        { reply: 'Ogni tanto mi stiracchio e cambio aria... dimmi pure se hai qualche idea in mente.', anim_name: 'breath', move: 'wander', jump: false }
       ];
       return ideas[Math.floor(Math.random() * ideas.length)];
+    }
+
+    async function triggerInitiative() {
+      if (!bill || !document.getElementById('proactiveTalk').checked) return;
+      nextInitiativeAt = performance.now() + 7500 + Math.random() * 5500;
+
+      const roll = Math.random();
+      if (roll < 0.22) {
+        triggerRealJump();
+        return;
+      }
+      if (roll < 0.42 && document.getElementById('autoRoam').checked) {
+        if (Math.random() < 0.5) {
+          roam.overrideUntil = 0;
+          pickTarget();
+        } else {
+          comeInFrontOfUser(10000);
+        }
+        return;
+      }
+
+      setStatus('Bill parla...');
+      const apiKey = apiKeyInput.value.trim();
+      let decision = null;
+      if (apiKey) {
+        try { decision = await callGemini(apiKey, '', true); } catch (_) {}
+      }
+      if (!decision) decision = buildLocalInitiative();
+
+      chatHistory.push({ role: 'model', text: decision.reply });
+      appendLog('Bill', decision.reply);
+      speak(decision.reply);
+
+      if (decision.jump) {
+        triggerRealJump();
+      } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
+        if (!playAnimationByKey(decision.anim_name)) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
+      }
+
+      if (decision.move === 'wander') { roam.overrideUntil = 0; pickTarget(); }
+      else if (decision.move === 'approach') comeInFrontOfUser(12000);
+      setStatus(`${clipNames.length} animazioni`);
     }
 
     function buildLocalReply(userText) {
@@ -845,8 +888,8 @@ Nuovo messaggio dell'utente: ${userText}`;
         const savedBg = localStorage.getItem('bill_solid_bg') || DEFAULT_BG;
         scene.background = new THREE.Color(savedBg);
 
-        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 140);
-        camera.position.set(0, 1.9, 4.7);
+        camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 140);
+        camera.position.set(0, 1.55, 5.8);
 
         renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -859,7 +902,7 @@ Nuovo messaggio dell'utente: ${userText}`;
         controls.enableRotate = false;
         controls.enablePan = false;
         controls.enableZoom = false;
-        controls.target.set(0, 1.0, 0);
+        controls.target.set(0, 0.92, 0);
         controls.update();
 
         const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.35);
@@ -961,7 +1004,7 @@ Nuovo messaggio dell'utente: ${userText}`;
               if (roam.waitTimer <= 0) pickTarget();
             }
 
-            if (now >= nextInitiativeAt && !roam.moving) triggerInitiative();
+          if (now >= nextInitiativeAt && roam.jumpTimer <= 0) triggerInitiative();
           }
 
           if (mixer) {
