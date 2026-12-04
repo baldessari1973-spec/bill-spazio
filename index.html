@@ -335,10 +335,10 @@ Messaggio dell'utente: ${userText}`;
         }
       );
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const errMsg = data?.error?.message || `Errore HTTP ${res.status}`;
-        throw new Error(errMsg);
+        const errMsg = data?.error?.message || JSON.stringify(data) || 'Nessun dettaglio';
+        throw new Error(`HTTP ${res.status} — ${errMsg}`);
       }
 
       const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
