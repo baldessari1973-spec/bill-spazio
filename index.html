@@ -173,7 +173,7 @@
     .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; line-height: 1.35; }
     .hint.ok { color: #6ee7b7; }
   </style>
-    <script type="importmap">
+  <script type="importmap">
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
@@ -195,7 +195,7 @@
 
     <div class="gearWrap" id="gearWrap">
       <button id="gearBtn" type="button" title="Impostazioni" aria-label="Impostazioni">⚙️</button>
-            <div class="panel" id="settingsMenu">
+      <div class="panel" id="settingsMenu">
         <div class="secTitle">Data e ora</div>
         <div class="infoBoxRow">
           <span id="dateBadge">Caricamento data...</span>
@@ -338,8 +338,7 @@
     const actionsByName = {};
     const clipNames = [];
     const armBones = { leftUpperArm: null, rightUpperArm: null };
-
-    function hslToHex(h, s, l) {
+        function hslToHex(h, s, l) {
       s /= 100; l /= 100;
       const k = (n) => (n + h / 30) % 12;
       const a = s * Math.min(l, 1 - l);
@@ -400,7 +399,8 @@
     lightSlider.addEventListener('input', onSliderColorChange);
     nativeColorPicker.addEventListener('input', (e) => applySolidColor(e.target.value, true));
     applySolidColor(localStorage.getItem('bill_solid_bg') || DEFAULT_BG, false);
-        const armPoseSelect = document.getElementById('armPoseSelect');
+
+    const armPoseSelect = document.getElementById('armPoseSelect');
     armPoseSelect.value = localStorage.getItem('bill_arm_pose') === 'crossed' ? 'crossed' : 'idle';
 
     const MIN_SCALE = 0.45;
@@ -508,21 +508,22 @@
       overrideUntil: 0, faceCameraOnArrive: false, speed: 1.45,
       jumpTimer: 0, jumpDuration: 0.75, jumpHeight: 0.9
     };
-        function triggerRealJump() {
+
+    function triggerRealJump() {
       if (!bill) return;
       roam.jumpTimer = roam.jumpDuration;
       playMatchingAnim(['jump', 'leap', 'hop', 'idle', 'breath']);
     }
 
     function getFrontOfUserPosition(THREE) {
-      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 3.5);
+      const camDir = new THREE.Vector3();
       camera.getWorldDirection(camDir);
       camDir.y = 0;
       if (camDir.lengthSq() < 0.0001) camDir.set(0, 0, -1);
       camDir.normalize();
-      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 2.3);
+      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 3.5);
       spot.y = 0;
-      if (spot.length() > 6.5) spot.setLength(6.5);
+      if (spot.length() > 7.5) spot.setLength(7.5);
       return spot;
     }
 
@@ -601,7 +602,7 @@ Storico recente:
 ${historySnippet}`
         : `Sei Bill, un personaggio 3D vivo, espressivo e colloquiale su iPhone.
 Data e ora attuali: ${dtInfo.fullDate}, ore ${dtInfo.time}.
-Mantieni il filo del discorso, parla in modo fluido e naturale.
+Mantieni il filo del discorso, parla in modo fluido e naturale. Rispondi in modo chiaro, preciso e diretto anche a domande di storia, cultura generale e calcoli matematici o divisioni (ad esempio 9:3 = 3).
 Rispondi SOLO con un oggetto JSON valido:
 {"reply":"risposta naturale in italiano","anim_name":"uno dei nomi esatti della lista oppure vuoto","move":"wander|approach|stop","jump":false}
 Lista animazioni disponibili: ${JSON.stringify(safeClips)}
@@ -633,7 +634,7 @@ Nuovo messaggio dell'utente: ${userText}`;
       throw lastError || new Error('Nessun modello disponibile');
     }
 
-        function buildLocalInitiative() {
+    function buildLocalInitiative() {
       const dtInfo = getItalianDateTimeInfo();
       const ideas = [
         { reply: `Ehi, siamo già alle ${dtInfo.time} di ${dtInfo.weekday.toLowerCase()}... che si dice di bello?`, anim_name: 'idle', move: 'approach', jump: false },
@@ -686,8 +687,7 @@ Nuovo messaggio dell'utente: ${userText}`;
       else if (decision.move === 'approach') comeInFrontOfUser(12000);
       setStatus(`${clipNames.length} animazioni`);
     }
-
-    function buildLocalReply(userText) {
+        function buildLocalReply(userText) {
       const low = userText.toLowerCase();
       const dtInfo = getItalianDateTimeInfo();
       if (low.includes('che giorno') || low.includes('che data') || low.includes('oggi che')) {
@@ -724,32 +724,6 @@ Nuovo messaggio dell'utente: ${userText}`;
         reply: `Ti seguo benissimo: "${userText}". Vuoi approfondire questo discorso o cambiare argomento?`,
         anim_name: 'idle', move: 'approach', jump: false
       };
-    }
-
-    async function triggerInitiative() {
-      if (!bill || !document.getElementById('proactiveTalk').checked) return;
-      markUserActivity();
-      setStatus('Bill parla...');
-      const apiKey = apiKeyInput.value.trim();
-      let decision = null;
-      if (apiKey) {
-        try { decision = await callGemini(apiKey, '', true); } catch (_) {}
-      }
-      if (!decision) decision = buildLocalInitiative();
-
-      chatHistory.push({ role: 'model', text: decision.reply });
-      appendLog('Bill', decision.reply);
-      speak(decision.reply);
-
-      if (decision.jump) {
-        triggerRealJump();
-      } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
-        if (!playAnimationByKey(decision.anim_name)) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
-      }
-
-      if (decision.move === 'wander') { roam.overrideUntil = 0; pickTarget(); }
-      else if (decision.move === 'approach') comeInFrontOfUser(14000);
-      setStatus(`${clipNames.length} animazioni`);
     }
 
     async function askBill(userText) {
@@ -807,8 +781,7 @@ Nuovo messaggio dell'utente: ${userText}`;
     const chatbox = document.getElementById('chatbox');
     const closeChatBtn = document.getElementById('closeChatBtn');
     const promptInput = document.getElementById('promptInput');
-    const sendBtn = document.getElementById
-    ('sendBtn');
+    const sendBtn = document.getElementById('sendBtn');
 
     function openChatbox() {
       markUserActivity();
@@ -874,14 +847,14 @@ Nuovo messaggio dell'utente: ${userText}`;
     async function init3D() {
       try {
         setStatus('Importo THREE...');
-              const THREE = await import('three');
+        const THREE = await import('three');
         window.__THREE = THREE;
 
         setStatus('Importo Controls...');
-                const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+        const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
 
         setStatus('Importo GLTF...');
-               const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+        const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 
         setStatus('Scena 3D...');
         scene = new THREE.Scene();
@@ -1004,7 +977,7 @@ Nuovo messaggio dell'utente: ${userText}`;
               if (roam.waitTimer <= 0) pickTarget();
             }
 
-          if (now >= nextInitiativeAt && roam.jumpTimer <= 0) triggerInitiative();
+            if (now >= nextInitiativeAt && roam.jumpTimer <= 0) triggerInitiative();
           }
 
           if (mixer) {
@@ -1067,4 +1040,3 @@ Nuovo messaggio dell'utente: ${userText}`;
   </script>
 </body>
 </html>
-    
