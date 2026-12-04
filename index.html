@@ -256,17 +256,17 @@
       <button id="micBtn" type="button" class="secondary" title="Parla">Mic</button>
     </div>
   </div>
-    <script type="importmap">
+      <script type="importmap">
     {
       "imports": {
-        "three": "https://esm.sh/three@0.169.0",
-        "three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
       }
     }
   </script>
   <script type="module">
     const __bootBadge = document.getElementById('statusBadge');
-    if (__bootBadge) __bootBadge.textContent = 'Avvio 3D...';
+    if (__bootBadge) __bootBadge.textContent = 'Importo 3D...';
 
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
