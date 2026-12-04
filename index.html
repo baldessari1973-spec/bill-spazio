@@ -182,7 +182,7 @@
     }
   </script>
 </head>
-<body>
+  <body>
   <div id="hud">
     <div class="panel" id="topBox">
       <div class="titleRow">
@@ -441,10 +441,24 @@
       );
     }
 
-    function applySlightlySeparatedArms() {
+    let walkSwingPhase = 0;
+
+    function applySlightlySeparatedArms(dt = 0) {
       if (armPoseSelect.value === 'crossed') return;
-      if (armBones.leftUpperArm) armBones.leftUpperArm.rotation.z += 0.08;
-      if (armBones.rightUpperArm) armBones.rightUpperArm.rotation.z -= 0.08;
+      if (roam && roam.moving) {
+        walkSwingPhase += dt * 7.5;
+      } else {
+        walkSwingPhase = 0;
+      }
+      const swing = roam && roam.moving ? Math.sin(walkSwingPhase) * 0.28 : 0;
+      if (armBones.leftUpperArm) {
+        armBones.leftUpperArm.rotation.z += 0.08;
+        armBones.leftUpperArm.rotation.x += swing;
+      }
+      if (armBones.rightUpperArm) {
+        armBones.rightUpperArm.rotation.z -= 0.08;
+        armBones.rightUpperArm.rotation.x -= swing;
+      }
     }
 
     function speak(text) {
@@ -506,13 +520,32 @@
     const roam = {
       target: { x: 0, y: 0, z: 0 }, waitTimer: 0, moving: false,
       overrideUntil: 0, faceCameraOnArrive: false, speed: 1.45,
-      jumpTimer: 0, jumpDuration: 0.75, jumpHeight: 0.9
+      jumpTimer: 0, jumpDuration: 0.75, jumpHeight: 0.9,
+      extraJumps: 0, sitting: false, sitTimer: 0
     };
 
-    function triggerRealJump() {
+    function triggerRealJump(repeats = 1) {
       if (!bill) return;
+      roam.sitting = false;
+      roam.sitTimer = 0;
+      roam.extraJumps = Math.max(0, repeats - 1);
       roam.jumpTimer = roam.jumpDuration;
       playMatchingAnim(['jump', 'leap', 'hop', 'idle', 'breath']);
+    }
+
+    function triggerSitDown(durationSec = 25) {
+      if (!bill) return;
+      roam.moving = false;
+      roam.sitting = true;
+      roam.sitTimer = durationSec;
+      roam.overrideUntil = performance.now() + durationSec * 1000;
+      if (window.__THREE) faceTowardCamera(window.__THREE);
+      playMatchingAnim(['sit', 'sitting', 'crouch', 'kneel', 'idle', 'breath']);
+    }
+
+    function standUpFromSit() {
+      roam.sitting = false;
+      roam.sitTimer = 0;
     }
 
     function getFrontOfUserPosition(THREE) {
@@ -521,7 +554,9 @@
       camDir.y = 0;
       if (camDir.lengthSq() < 0.0001) camDir.set(0, 0, -1);
       camDir.normalize();
-      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 3.5);
+      const chatOpen = document.getElementById('chatbox')?.classList.contains('open');
+      const dist = (chatOpen && currentBillScale > 1.25) ? 4.3 : 3.5;
+      const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, dist);
       spot.y = 0;
       if (spot.length() > 7.5) spot.setLength(7.5);
       return spot;
@@ -536,6 +571,7 @@
     function comeInFrontOfUser(durationMs = 18000, greetMessage = '') {
       const THREE = window.__THREE;
       if (!bill || !THREE) return;
+      standUpFromSit();
       const pos = getFrontOfUserPosition(THREE);
       roam.target.x = pos.x; roam.target.y = pos.y; roam.target.z = pos.z;
       const dist = Math.hypot(roam.target.x - bill.position.x, roam.target.z - bill.position.z);
@@ -552,6 +588,7 @@
     }
 
     function pickTarget() {
+      standUpFromSit();
       const r = 1.6 + Math.random() * 4.8;
       const a = Math.random() * Math.PI * 2;
       roam.target.x = Math.cos(a) * r;
@@ -652,7 +689,7 @@ Nuovo messaggio dell'utente: ${userText}`;
 
       const roll = Math.random();
       if (roll < 0.22) {
-        triggerRealJump();
+        triggerRealJump(2);
         return;
       }
       if (roll < 0.42 && document.getElementById('autoRoam').checked) {
@@ -678,7 +715,7 @@ Nuovo messaggio dell'utente: ${userText}`;
       speak(decision.reply);
 
       if (decision.jump) {
-        triggerRealJump();
+        triggerRealJump(2);
       } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
         if (!playAnimationByKey(decision.anim_name)) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
       }
@@ -708,14 +745,17 @@ Nuovo messaggio dell'utente: ${userText}`;
       if (low.includes('come ti chiami') || low.includes('chi sei')) {
         return { reply: 'Sono Bill! Vivo qui con te e posso chiacchierare, muovermi o prendere iniziativa se restiamo in silenzio.', anim_name: 'idle', move: 'approach', jump: false };
       }
+      if (/\bsied|\bsedut|\baccovacci/.test(low)) {
+        return { reply: 'Mi siedo volentieri e resto qui finché non mi dici di alzarmi!', anim_name: 'sit', move: 'stop', jump: false };
+      }
       if (/\bsalt/.test(low)) {
         return { reply: 'Subito, guarda che salto!', anim_name: 'jump', move: 'stop', jump: true };
       }
       if (low.includes('vieni') || low.includes('avvicina') || low.includes('qui')) {
         return { reply: 'Eccomi proprio davanti a te. Dimmi pure!', anim_name: 'walk', move: 'approach', jump: false };
       }
-      if (low.includes('cammin') || low.includes('gira') || low.includes('muov')) {
-        return { reply: 'Va bene, faccio un giro tranquillo.', anim_name: 'walk', move: 'wander', jump: false };
+      if (low.includes('cammin') || low.includes('gira') || low.includes('muov') || low.includes('alz')) {
+        return { reply: 'Va bene, mi muovo volentieri.', anim_name: 'walk', move: 'wander', jump: false };
       }
       if (low.includes('ferm')) {
         return { reply: 'Perfetto, resto qui fermo ad ascoltarti.', anim_name: 'idle', move: 'stop', jump: false };
@@ -733,15 +773,21 @@ Nuovo messaggio dell'utente: ${userText}`;
 
       const low = userText.toLowerCase();
       const wantsJump = /\bsalt/.test(low);
-      const wantsWalk = /\bcammin|\bgira|\bmuov/.test(low);
+      const wantsSit = /\bsied|\bsedut|\baccovacci/.test(low);
+      const wantsWalk = /\bcammin|\bgira|\bmuov|\balz|\bin piedi/.test(low);
 
-      if (wantsJump) {
+      if (wantsSit) {
+        triggerSitDown(25);
+      } else if (wantsJump) {
         roam.moving = false; roam.faceCameraOnArrive = true;
-        roam.overrideUntil = performance.now() + 12000;
-        triggerRealJump();
+        roam.overrideUntil = performance.now() + 14000;
+        triggerRealJump(2);
       } else if (!wantsWalk) {
+        standUpFromSit();
         comeInFrontOfUser(16000);
         playMatchingAnim(['idle', 'breath']);
+      } else {
+        standUpFromSit();
       }
       setStatus('Penso...');
 
@@ -757,14 +803,19 @@ Nuovo messaggio dell'utente: ${userText}`;
       appendLog('Bill', decision.reply);
       speak(decision.reply);
 
-      if (decision.jump || wantsJump) {
-        triggerRealJump();
+      const wantsSitAnim = wantsSit || /sit|crouch/.test((decision.anim_name || '').toLowerCase());
+      if (wantsSitAnim) {
+        triggerSitDown(25);
+      } else if (decision.jump || wantsJump) {
+        if (roam.jumpTimer <= 0) triggerRealJump(2);
       } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
         if (!playAnimationByKey(decision.anim_name)) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
       }
 
-      if (decision.move === 'wander') { roam.overrideUntil = 0; pickTarget(); }
-      else if (!wantsJump && !decision.jump) comeInFrontOfUser(16000);
+      if (!wantsSitAnim) {
+        if (decision.move === 'wander') { roam.overrideUntil = 0; pickTarget(); }
+        else if (!wantsJump && !decision.jump) comeInFrontOfUser(16000);
+      }
       setStatus(bill ? `${clipNames.length} animazioni` : 'Pronto');
     }
 
@@ -787,7 +838,7 @@ Nuovo messaggio dell'utente: ${userText}`;
       markUserActivity();
       chatbox.classList.add('open');
       pencilBtn.classList.add('hidden');
-      if (bill) comeInFrontOfUser(16000);
+      if (bill && !roam.sitting) comeInFrontOfUser(16000);
       setTimeout(() => promptInput.focus(), 60);
     }
 
@@ -824,7 +875,7 @@ Nuovo messaggio dell'utente: ${userText}`;
     promptInput.addEventListener('input', () => markUserActivity());
     promptInput.addEventListener('focus', () => {
       markUserActivity();
-      if (bill) comeInFrontOfUser(16000);
+      if (bill && !roam.sitting) comeInFrontOfUser(16000);
     });
 
     sendBtn.addEventListener('click', (e) => { e.preventDefault(); submitPrompt(); });
@@ -836,7 +887,7 @@ Nuovo messaggio dell'utente: ${userText}`;
       const rec = new SpeechRec();
       rec.lang = 'it-IT';
       micBtn.addEventListener('click', () => {
-        try { markUserActivity(); comeInFrontOfUser(16000); rec.start(); setStatus('Ascolto...'); } catch (_) {}
+        try { markUserActivity(); if (!roam.sitting) comeInFrontOfUser(16000); rec.start(); setStatus('Ascolto...'); } catch (_) {}
       });
       rec.onresult = (e) => askBill(e.results[0][0].transcript);
       rec.onerror = () => setStatus('Mic non attivo');
@@ -946,12 +997,27 @@ Nuovo messaggio dell'utente: ${userText}`;
               roam.jumpTimer = Math.max(0, roam.jumpTimer - dt);
               const progress = 1 - roam.jumpTimer / roam.jumpDuration;
               bill.position.y = Math.sin(progress * Math.PI) * roam.jumpHeight;
-              if (roam.jumpTimer === 0) { bill.position.y = 0; playMatchingAnim(['idle', 'breath']); }
+              if (roam.jumpTimer === 0) {
+                bill.position.y = 0;
+                if (roam.extraJumps > 0) {
+                  roam.extraJumps -= 1;
+                  roam.jumpTimer = roam.jumpDuration;
+                  playMatchingAnim(['jump', 'leap', 'hop', 'idle', 'breath']);
+                } else if (!roam.sitting) {
+                  playMatchingAnim(['idle', 'breath']);
+                }
+              }
             } else {
               bill.position.y = 0;
             }
 
-            if (roam.moving) {
+            if (roam.sitting) {
+              roam.sitTimer -= dt;
+              if (roam.sitTimer <= 0) {
+                standUpFromSit();
+                playMatchingAnim(['idle', 'breath']);
+              }
+            } else if (roam.moving) {
               const dir = new THREE.Vector3(
                 roam.target.x - bill.position.x,
                 0,
@@ -982,7 +1048,7 @@ Nuovo messaggio dell'utente: ${userText}`;
 
           if (mixer) {
             mixer.update(dt);
-            applySlightlySeparatedArms();
+            applySlightlySeparatedArms(dt);
           }
 
           controls.update();
