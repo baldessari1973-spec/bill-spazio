@@ -143,9 +143,9 @@
         <div class="secTitle">Sfondo e ambiente</div>
         <select id="bgSelect">
           <option value="space">Spazio notturno</option>
-          <option value="desert">Deserto</option>
-          <option value="beach">Spiaggia</option>
-          <option value="city">Città</option>
+          <option value="beach">Spiaggia (mare, sabbia e onde)</option>
+          <option value="city">Città (grattacieli, traffico e luci)</option>
+          <option value="desert">Deserto (dune e cammello)</option>
         </select>
 
         <div class="divider"></div>
@@ -168,7 +168,7 @@
       <div class="msg"><strong>Bill:</strong> Ehi! Sto preparando il mio spazio. Appena carico, possiamo chiacchierare o posso muovermi da solo.</div>
     </div>
     <div class="row">
-      <input type="text" id="promptInput" placeholder="Scrivi a Bill (es. 'vieni qui', 'come ti chiami?', 'salta')..." autocomplete="off" />
+      <input type="text" id="promptInput" placeholder="Scrivi a Bill (es. 'vieni qui', 'cammina', 'salta')..." autocomplete="off" />
       <button id="sendBtn" type="button">Invia</button>
       <button id="micBtn" type="button" class="secondary" title="Parla">Mic</button>
     </div>
@@ -182,63 +182,63 @@
     const ENVIRONMENTS = {
       space: {
         label: 'Spazio notturno',
-        bg: 0x0d121a,
-        fogColor: 0x0d121a,
-        fogNear: 11,
-        fogFar: 26,
-        floorColor: 0x1e293b,
+        bg: 0x090e17,
+        fogColor: 0x090e17,
+        fogNear: 14,
+        fogFar: 36,
+        floorColor: 0x162032,
         floorRoughness: 0.85,
         showGrid: true,
-        hemiSky: 0xffffff,
-        hemiGround: 0x334155,
+        hemiSky: 0x93c5fd,
+        hemiGround: 0x1e293b,
         hemiIntensity: 1.25,
-        dirColor: 0xffffff,
+        dirColor: 0xe2e8f0,
         dirIntensity: 2.0
-      },
-      desert: {
-        label: 'Deserto',
-        bg: 0xe8b878,
-        fogColor: 0xe6be86,
-        fogNear: 10,
-        fogFar: 25,
-        floorColor: 0xd99b52,
-        floorRoughness: 0.95,
-        showGrid: false,
-        hemiSky: 0xfff3d6,
-        hemiGround: 0xb87635,
-        hemiIntensity: 1.35,
-        dirColor: 0xfff0cc,
-        dirIntensity: 2.3
       },
       beach: {
         label: 'Spiaggia',
-        bg: 0x7dd3fc,
-        fogColor: 0x99defe,
-        fogNear: 11,
-        fogFar: 26,
-        floorColor: 0xf3dfa2,
-        floorRoughness: 0.9,
+        bg: 0x67d3ff,
+        fogColor: 0x9be5ff,
+        fogNear: 18,
+        fogFar: 48,
+        floorColor: 0xf4df9e,
+        floorRoughness: 0.92,
         showGrid: false,
         hemiSky: 0xe0f7ff,
-        hemiGround: 0xd8be78,
-        hemiIntensity: 1.4,
-        dirColor: 0xffffff,
-        dirIntensity: 2.2
+        hemiGround: 0xd9be75,
+        hemiIntensity: 1.45,
+        dirColor: 0xfff8dc,
+        dirIntensity: 2.35
       },
       city: {
         label: 'Città',
-        bg: 0x334155,
-        fogColor: 0x3b495e,
-        fogNear: 10,
-        fogFar: 25,
-        floorColor: 0x272b33,
-        floorRoughness: 0.8,
-        showGrid: true,
-        hemiSky: 0xe2e8f0,
+        bg: 0x172033,
+        fogColor: 0x1e293b,
+        fogNear: 16,
+        fogFar: 46,
+        floorColor: 0x262b34,
+        floorRoughness: 0.82,
+        showGrid: false,
+        hemiSky: 0x94a3b8,
         hemiGround: 0x1e293b,
-        hemiIntensity: 1.2,
+        hemiIntensity: 1.25,
         dirColor: 0xf8fafc,
-        dirIntensity: 2.0
+        dirIntensity: 2.1
+      },
+      desert: {
+        label: 'Deserto',
+        bg: 0xf0c282,
+        fogColor: 0xecc184,
+        fogNear: 16,
+        fogFar: 46,
+        floorColor: 0xdfb068,
+        floorRoughness: 0.96,
+        showGrid: false,
+        hemiSky: 0xfff5dc,
+        hemiGround: 0xb97b38,
+        hemiIntensity: 1.4,
+        dirColor: 0xfff1cc,
+        dirIntensity: 2.35
       }
     };
 
@@ -246,7 +246,7 @@
     scene.background = new THREE.Color(ENVIRONMENTS.space.bg);
     scene.fog = new THREE.Fog(ENVIRONMENTS.space.fogColor, ENVIRONMENTS.space.fogNear, ENVIRONMENTS.space.fogFar);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 140);
     camera.position.set(0, 2.1, 5.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -260,22 +260,199 @@
     controls.target.set(0, 1.0, 0);
     controls.update();
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.25);
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 1.25);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
-    dirLight.position.set(4, 8, 5);
+    const dirLight = new THREE.DirectionalLight(0xe2e8f0, 2.0);
+    dirLight.position.set(5, 10, 6);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(9.5, 48), floorMat);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x162032, roughness: 0.85 });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(18, 18, 0x475569, 0x243042);
+    const grid = new THREE.GridHelper(24, 24, 0x475569, 0x243042);
     scene.add(grid);
+
+    const beachGroup = new THREE.Group();
+    const cityGroup = new THREE.Group();
+    const desertGroup = new THREE.Group();
+    beachGroup.visible = false;
+    cityGroup.visible = false;
+    desertGroup.visible = false;
+    scene.add(beachGroup, cityGroup, desertGroup);
+
+    const sandMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90, 32, 32),
+      new THREE.MeshStandardMaterial({ color: 0xf4df9e, roughness: 0.94 })
+    );
+    sandMesh.rotation.x = -Math.PI / 2;
+    sandMesh.position.set(0, -0.02, 8);
+    sandMesh.receiveShadow = true;
+    beachGroup.add(sandMesh);
+
+    const seaGeo = new THREE.PlaneGeometry(110, 65, 80, 48);
+    seaGeo.rotateX(-Math.PI / 2);
+    const seaPosAttr = seaGeo.attributes.position;
+    const seaBaseY = new Float32Array(seaPosAttr.count);
+    for (let i = 0; i < seaPosAttr.count; i++) {
+      seaBaseY[i] = seaPosAttr.getY(i);
+    }
+    const seaMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      roughness: 0.25,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.9
+    });
+    const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+    seaMesh.position.set(0, 0.06, -24);
+    beachGroup.add(seaMesh);
+        const foamLines = [];
+    for (let i = 0; i < 4; i++) {
+      const foam = new THREE.Mesh(
+        new THREE.BoxGeometry(58, 0.04, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5, transparent: true, opacity: 0.72 })
+      );
+      foam.position.set(0, 0.03, -6 - i * 4.5);
+      beachGroup.add(foam);
+      foamLines.push({ mesh: foam, baseZ: -6 - i * 4.5, phase: i * 1.4 });
+    }
+
+    const roadA = new THREE.Mesh(
+      new THREE.BoxGeometry(80, 0.03, 5.2),
+      new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.85 })
+    );
+    roadA.position.set(0, 0.005, -9.5);
+    cityGroup.add(roadA);
+
+    const roadB = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 0.03, 80),
+      new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.85 })
+    );
+    roadB.position.set(11.5, 0.005, 0);
+    cityGroup.add(roadB);
+
+    const buildingColors = [0x334155, 0x475569, 0x1e293b, 0x3b4d6b, 0x526077];
+    const towerPositions = [
+      [-14, -17, 4.5, 16, 4.5],
+      [-7.5, -18, 5.2, 22, 5.0],
+      [-1.5, -19, 4.8, 26, 4.8],
+      [4.5, -18, 5.5, 19, 5.2],
+      [16.5, -16, 5.0, 24, 5.0],
+      [-17, -9, 4.6, 14, 4.6],
+      [17, -4, 4.8, 21, 4.8],
+      [17, 5, 5.2, 17, 5.0],
+      [-16, 7, 4.5, 13, 4.5]
+    ];
+    towerPositions.forEach(([x, z, w, h, d], idx) => {
+      const bMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({
+          color: buildingColors[idx % buildingColors.length],
+          roughness: 0.55,
+          metalness: 0.25
+        })
+      );
+      bMesh.position.set(x, h / 2 - 0.02, z);
+      bMesh.castShadow = true;
+      bMesh.receiveShadow = true;
+      cityGroup.add(bMesh);
+
+      const winStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(w * 0.78, h * 0.72, d + 0.08),
+        new THREE.MeshStandardMaterial({
+          color: 0xfde68a,
+          emissive: 0xfbbf24,
+          emissiveIntensity: idx % 2 === 0 ? 0.55 : 0.25,
+          roughness: 0.3
+        })
+      );
+      winStrip.position.set(x, h * 0.52, z);
+      cityGroup.add(winStrip);
+    });
+
+    const trafficCars = [];
+    const carPalette = [0xef4444, 0xf59e0b, 0x38bdf8, 0xf8fafc, 0x22c55e];
+    for (let i = 0; i < 6; i++) {
+      const horiz = i < 3;
+      const car = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? 1.8 : 1.05, 0.75, horiz ? 1.05 : 1.8),
+        new THREE.MeshStandardMaterial({ color: carPalette[i % carPalette.length], roughness: 0.4 })
+      );
+      const dir = i % 2 === 0 ? 1 : -1;
+      const pos = -22 + i * 7.5;
+      if (horiz) {
+        car.position.set(pos, 0.38, -9.5 + (dir > 0 ? 1.1 : -1.1));
+      } else {
+        car.position.set(11.5 + (dir > 0 ? 1.1 : -1.1), 0.38, pos);
+      }
+      cityGroup.add(car);
+      trafficCars.push({ mesh: car, horiz, dir, speed: 5.5 + (i % 3) * 1.6, limit: 26 });
+    }
+
+    const duneMat = new THREE.MeshStandardMaterial({ color: 0xd99b4e, roughness: 0.95 });
+    const duneSpecs = [
+      [-12, 1.4, -14, 14, 3.2, 9],
+      [4, 1.8, -17, 18, 4.0, 11],
+      [16, 1.2, -11, 13, 2.8, 8],
+      [-15, 1.1, 4, 11, 2.4, 8]
+    ];
+    duneSpecs.forEach(([x, y, z, rx, ry, rz]) => {
+      const dune = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), duneMat);
+      dune.scale.set(rx, ry, rz);
+      dune.position.set(x, y - ry * 0.55, z);
+      dune.receiveShadow = true;
+      desertGroup.add(dune);
+    });
+
+    const camelGroup = new THREE.Group();
+    const camelMat = new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.88 });
+    const camelBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 0.9), camelMat);
+    camelBody.position.set(0, 1.35, 0);
+    camelBody.castShadow = true;
+    camelGroup.add(camelBody);
+
+    const hump1 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), camelMat);
+    hump1.scale.set(1.1, 0.95, 0.9);
+    hump1.position.set(-0.35, 1.8, 0);
+    camelGroup.add(hump1);
+
+    const hump2 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), camelMat);
+    hump2.scale.set(1.05, 0.9, 0.9);
+    hump2.position.set(0.42, 1.78, 0);
+    camelGroup.add(hump2);
+
+    const camelNeck = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.05, 0.35), camelMat);
+    camelNeck.position.set(1.15, 1.85, 0);
+    camelNeck.rotation.z = -0.35;
+    camelGroup.add(camelNeck);
+
+    const camelHead = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.36), camelMat);
+    camelHead.position.set(1.52, 2.32, 0);
+    camelGroup.add(camelHead);
+
+    const camelLegs = [];
+    const legCoords = [
+      [-0.75, 0.65, -0.3],
+      [-0.75, 0.65, 0.3],
+      [0.75, 0.65, -0.3],
+      [0.75, 0.65, 0.3]
+    ];
+    legCoords.forEach(([lx, ly, lz], idx) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.25, 0.22), camelMat);
+      leg.position.set(lx, ly, lz);
+      leg.castShadow = true;
+      camelGroup.add(leg);
+      camelLegs.push({ mesh: leg, phase: idx % 2 === 0 ? 0 : Math.PI });
+    });
+
+    camelGroup.position.set(-6, 0, -11.5);
+    camelGroup.scale.setScalar(1.15);
+    desertGroup.add(camelGroup);
 
     const bgSelect = document.getElementById('bgSelect');
     const envBadge = document.getElementById('envBadge');
@@ -286,7 +463,11 @@
       scene.fog = new THREE.Fog(env.fogColor, env.fogNear, env.fogFar);
       floorMat.color.setHex(env.floorColor);
       floorMat.roughness = env.floorRoughness;
+      floor.visible = key === 'space' || key === 'city';
       grid.visible = env.showGrid;
+      beachGroup.visible = key === 'beach';
+      cityGroup.visible = key === 'city';
+      desertGroup.visible = key === 'desert';
       hemiLight.color.setHex(env.hemiSky);
       hemiLight.groundColor.setHex(env.hemiGround);
       hemiLight.intensity = env.hemiIntensity;
@@ -313,7 +494,9 @@
       leftUpperArm: null,
       rightUpperArm: null,
       leftForeArm: null,
-      rightForeArm: null
+      rightForeArm: null,
+      spine: null,
+      head: null
     };
 
     function findArmBones(root) {
@@ -332,34 +515,58 @@
         if (!armBones.rightForeArm && (n.includes('forearm.r') || n.includes('lower_arm.r') || n.includes('rightforearm') || n.includes('forearm_r') || n.includes('r_forearm'))) {
           armBones.rightForeArm = obj;
         }
+        if (!armBones.spine && (n.includes('spine') || n.includes('chest'))) {
+          armBones.spine = obj;
+        }
+        if (!armBones.head && n.includes('head')) {
+          armBones.head = obj;
+        }
       });
     }
-        function applyArmPoseAndSwing(dt, isWalking) {
+        function isWeirdOrAggressiveAnim(name) {
+      return /attack|punch|kick|hit|hurt|die|death|fall|combat|fight|shoot|throw|cast|dance|wave|clap|cheer|taunt|spin|roll|flip/.test(
+        (name || '').toLowerCase()
+      );
+    }
+
+    function applyHandsBehindBackPose(dt, isWalking) {
       const isLocomotion = isWalking || /walk|run|sprint|sneak|crouch|jog|move/.test(currentAnimName);
       if (isLocomotion) {
-        walkPhase += dt * (isWalking ? 7.5 : 5.5);
+        walkPhase += dt * (isWalking ? 6.8 : 5.0);
       } else {
-        walkPhase += dt * 1.6;
+        walkPhase += dt * 1.4;
       }
 
-      const swing = isLocomotion ? Math.sin(walkPhase) * 0.24 : Math.sin(walkPhase) * 0.03;
-      const arcBend = isLocomotion ? 0.34 : 0.24;
+      const subtleSwing = isLocomotion ? Math.sin(walkPhase) * 0.07 : Math.sin(walkPhase) * 0.015;
 
       if (armBones.leftUpperArm) {
-        armBones.leftUpperArm.rotation.z += 0.22;
-        armBones.leftUpperArm.rotation.x += swing;
+        armBones.leftUpperArm.rotation.x = 0.42 + subtleSwing;
+        armBones.leftUpperArm.rotation.z = 0.14;
+        armBones.leftUpperArm.rotation.y = -0.15;
       }
       if (armBones.rightUpperArm) {
-        armBones.rightUpperArm.rotation.z -= 0.22;
-        armBones.rightUpperArm.rotation.x -= swing;
+        armBones.rightUpperArm.rotation.x = 0.42 - subtleSwing;
+        armBones.rightUpperArm.rotation.z = -0.14;
+        armBones.rightUpperArm.rotation.y = 0.15;
       }
       if (armBones.leftForeArm) {
-        armBones.leftForeArm.rotation.x -= arcBend + Math.max(0, swing * 0.35);
-        armBones.leftForeArm.rotation.y *= 0.65;
+        armBones.leftForeArm.rotation.x = -0.88;
+        armBones.leftForeArm.rotation.y = -0.25;
       }
       if (armBones.rightForeArm) {
-        armBones.rightForeArm.rotation.x -= arcBend + Math.max(0, -swing * 0.35);
-        armBones.rightForeArm.rotation.y *= 0.65;
+        armBones.rightForeArm.rotation.x = -0.88;
+        armBones.rightForeArm.rotation.y = 0.25;
+      }
+
+      if (!isLocomotion) {
+        if (armBones.spine) {
+          armBones.spine.rotation.x *= 0.5;
+          armBones.spine.rotation.z *= 0.5;
+        }
+        if (armBones.head) {
+          armBones.head.rotation.x *= 0.5;
+          armBones.head.rotation.z *= 0.5;
+        }
       }
     }
 
@@ -388,9 +595,11 @@
     function playAnimationByKey(key) {
       if (!mixer || !key) return false;
       const k = key.toLowerCase().trim();
+      if (isWeirdOrAggressiveAnim(k)) return false;
+
       const entry = actionsByName[k]
         ? [k, actionsByName[k]]
-        : Object.entries(actionsByName).find(([name]) => name.includes(k));
+        : Object.entries(actionsByName).find(([name]) => name.includes(k) && !isWeirdOrAggressiveAnim(name));
       if (!entry) return false;
 
       const [matchedName, next] = entry;
@@ -405,11 +614,18 @@
     function playMatchingAnim(list) {
       for (const item of list) {
         if (!item) continue;
-        const found = Object.keys(actionsByName).find((name) => name.includes(item.toLowerCase()));
+        const found = Object.keys(actionsByName).find(
+          (name) => name.includes(item.toLowerCase()) && !isWeirdOrAggressiveAnim(name)
+        );
         if (found) {
           playAnimationByKey(found);
           return found;
         }
+      }
+      const safeFallback = Object.keys(actionsByName).find((name) => !isWeirdOrAggressiveAnim(name));
+      if (safeFallback) {
+        playAnimationByKey(safeFallback);
+        return safeFallback;
       }
       return null;
     }
@@ -420,8 +636,17 @@
       moving: false,
       overrideUntil: 0,
       faceCameraOnArrive: false,
-      speed: 1.35
+      speed: 1.35,
+      jumpTimer: 0,
+      jumpDuration: 0.75,
+      jumpHeight: 0.95
     };
+
+    function triggerRealJump() {
+      if (!bill) return;
+      roam.jumpTimer = roam.jumpDuration;
+      playMatchingAnim(['jump', 'leap', 'hop', 'idle', 'breath']);
+    }
 
     function getFrontOfUserPosition() {
       const camDir = new THREE.Vector3();
@@ -462,7 +687,7 @@
       } else {
         roam.moving = false;
         roam.faceCameraOnArrive = true;
-        playMatchingAnim(['idle', 'breath', 'chin']);
+        playMatchingAnim(['idle', 'breath']);
       }
     }
 
@@ -472,8 +697,8 @@
       roam.target.set(Math.cos(a) * r, 0, Math.sin(a) * r);
       roam.moving = true;
       roam.faceCameraOnArrive = false;
-      roam.speed = Math.random() < 0.25 ? 2.5 : 1.3;
-      playMatchingAnim(roam.speed > 2 ? ['run', 'sprint', 'walk'] : ['walk', 'sneak', 'crouch']);
+      roam.speed = 1.3;
+      playMatchingAnim(['walk', 'sneak', 'crouch']);
     }
 
     const apiKeyInput = document.getElementById('apiKeyInput');
@@ -527,7 +752,7 @@
           actionsByName[key] = mixer.clipAction(clip);
         });
 
-        playMatchingAnim(['idle', 'breath', 'stand', clipNames[0]?.toLowerCase()].filter(Boolean));
+        playMatchingAnim(['idle', 'breath', 'stand']);
         pickTarget();
         setStatus(`${clipNames.length} animazioni`);
         appendLog('Bill', 'Ci sono! Ora puoi parlarmi o lasciarmi esplorare.');
@@ -546,10 +771,11 @@
     );
 
     async function callGemini(apiKey, userText) {
+      const safeClips = clipNames.filter((n) => !isWeirdOrAggressiveAnim(n));
       const prompt = `Sei Bill, un personaggio 3D autonomo, simpatico e diretto che vive nel suo spazio 3D su iPhone.
 Rispondi SOLO con un oggetto JSON valido con questa struttura:
-{"reply":"risposta naturale e breve in italiano","anim_name":"uno dei nomi esatti della lista qui sotto oppure vuoto","move":"wander|approach|stop"}
-Lista esatta animazioni disponibili: ${JSON.stringify(clipNames)}
+{"reply":"risposta naturale e breve in italiano","anim_name":"uno dei nomi esatti della lista qui sotto oppure vuoto","move":"wander|approach|stop","jump":false}
+Lista esatta animazioni disponibili: ${JSON.stringify(safeClips)}
 Messaggio dell'utente: ${userText}`;
 
       const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
@@ -588,9 +814,20 @@ Messaggio dell'utente: ${userText}`;
 
     async function askBill(userText) {
       appendLog('Tu', userText, 'user');
-      comeInFrontOfUser(14000);
-      playMatchingAnim(['chin', 'think', 'idle', 'breath']);
-      setStatus('Arrivo e penso...');
+      const low = userText.toLowerCase();
+      const wantsJump = /\bsalt/.test(low);
+      const wantsWalk = /\bcammin|\bmuov|\bavvicin|\bvieni/.test(low);
+
+      if (wantsJump) {
+        roam.moving = false;
+        roam.faceCameraOnArrive = true;
+        roam.overrideUntil = performance.now() + 12000;
+        triggerRealJump();
+      } else if (!wantsWalk) {
+        comeInFrontOfUser(14000);
+        playMatchingAnim(['idle', 'breath']);
+      }
+      setStatus('Penso...');
 
       const apiKey = apiKeyInput.value.trim();
       let decision = null;
@@ -605,22 +842,22 @@ Messaggio dell'utente: ${userText}`;
       }
 
       if (!decision) {
-        const low = userText.toLowerCase();
         if (low.includes('come ti chiami') || low.includes('chi sei')) {
-          decision = { reply: 'Mi chiamo Bill! Sono il tuo personaggio 3D qui nello spazio.', anim_name: '', move: 'stop' };
+          decision = { reply: 'Mi chiamo Bill! Sono qui davanti a te.', anim_name: 'idle', move: 'stop', jump: false };
+        } else if (wantsJump) {
+          decision = { reply: 'Ecco il mio salto! Guarda qui!', anim_name: 'jump', move: 'stop', jump: true };
         } else if (low.includes('vieni') || low.includes('avvicina')) {
-          decision = { reply: 'Subito, mi avvicino a te!', anim_name: 'walk', move: 'approach' };
-        } else if (low.includes('salt')) {
-          decision = { reply: 'Provo a saltare!', anim_name: 'jump', move: 'stop' };
-        } else if (low.includes('ferm') || low.includes('siedi')) {
-          decision = { reply: 'Ok, mi fermo qui un momento.', anim_name: 'sit', move: 'stop' };
-        } else if (low.includes('guardia') || low.includes('combatt')) {
-          decision = { reply: 'Sono in guardia, dimmi pure!', anim_name: 'combat', move: 'stop' };
+          decision = { reply: 'Subito, vengo proprio davanti a te!', anim_name: 'walk', move: 'approach', jump: false };
+        } else if (low.includes('cammin')) {
+          decision = { reply: 'Perfetto, cammino con le braccia dietro la schiena!', anim_name: 'walk', move: 'wander', jump: false };
+        } else if (low.includes('ferm')) {
+          decision = { reply: 'Ok, resto fermo qui composto.', anim_name: 'idle', move: 'stop', jump: false };
         } else {
           decision = {
-            reply: `Ho sentito: "${userText}". Sono qui davanti a te, dimmi pure!`,
-            anim_name: 'chin',
-            move: 'stop'
+            reply: `Ho sentito: "${userText}". Sono qui, dimmi pure!`,
+            anim_name: 'idle',
+            move: 'stop',
+            jump: false
           };
         }
       }
@@ -628,15 +865,17 @@ Messaggio dell'utente: ${userText}`;
       appendLog('Bill', decision.reply);
       speak(decision.reply);
 
-      if (decision.anim_name) {
+      if (decision.jump || wantsJump) {
+        triggerRealJump();
+      } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
         const ok = playAnimationByKey(decision.anim_name);
-        if (!ok) playMatchingAnim([decision.anim_name, 'idle']);
+        if (!ok) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
       }
 
       if (decision.move === 'wander') {
         roam.overrideUntil = 0;
         pickTarget();
-      } else {
+      } else if (!wantsJump && !decision.jump) {
         comeInFrontOfUser(14000);
       }
       setStatus(bill ? `${clipNames.length} animazioni` : 'Pronto');
@@ -689,43 +928,102 @@ Messaggio dell'utente: ${userText}`;
       micBtn.style.display = 'none';
     }
 
+    function updateScenery(elapsed, dt) {
+      if (beachGroup.visible) {
+        for (let i = 0; i < seaPosAttr.count; i++) {
+          const x = seaPosAttr.getX(i);
+          const z = seaPosAttr.getZ(i);
+          const wave = Math.sin(x * 0.25 + elapsed * 2.2) * 0.14 + Math.cos(z * 0.4 + elapsed * 2.8) * 0.16;
+          seaPosAttr.setY(i, seaBaseY[i] + wave);
+        }
+        seaPosAttr.needsUpdate = true;
+        seaGeo.computeVertexNormals();
+
+        foamLines.forEach((f) => {
+          const cycle = (Math.sin(elapsed * 1.4 + f.phase) + 1) * 0.5;
+          f.mesh.position.z = f.baseZ + cycle * 2.4;
+          f.mesh.material.opacity = 0.35 + cycle * 0.45;
+        });
+      }
+
+      if (cityGroup.visible) {
+        trafficCars.forEach((c) => {
+          if (c.horiz) {
+            c.mesh.position.x += c.dir * c.speed * dt;
+            if (c.mesh.position.x > c.limit) c.mesh.position.x = -c.limit;
+            if (c.mesh.position.x < -c.limit) c.mesh.position.x = c.limit;
+          } else {
+            c.mesh.position.z += c.dir * c.speed * dt;
+            if (c.mesh.position.z > c.limit) c.mesh.position.z = -c.limit;
+            if (c.mesh.position.z < -c.limit) c.mesh.position.z = c.limit;
+          }
+        });
+      }
+
+      if (desertGroup.visible) {
+        camelGroup.position.x += 0.75 * dt;
+        if (camelGroup.position.x > 16) camelGroup.position.x = -16;
+        camelGroup.position.y = Math.abs(Math.sin(elapsed * 2.4)) * 0.04;
+        camelLegs.forEach((l) => {
+          l.mesh.rotation.x = Math.sin(elapsed * 3.4 + l.phase) * 0.28;
+        });
+      }
+    }
+
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.elapsedTime;
+      updateScenery(elapsed, dt);
+
       const autoRoam = document.getElementById('autoRoam').checked;
       const now = performance.now();
       let isWalkingNow = false;
 
-      if (bill && (autoRoam || now < roam.overrideUntil)) {
-        if (roam.moving) {
-          const dir = new THREE.Vector3().subVectors(roam.target, bill.position);
-          dir.y = 0;
-          const dist = dir.length();
-          if (dist > 0.15) {
-            isWalkingNow = true;
-            dir.normalize();
-            const yaw = Math.atan2(dir.x, dir.z);
-            const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
-            bill.quaternion.slerp(qTarget, Math.min(1, dt * 6));
-            bill.position.addScaledVector(dir, roam.speed * dt);
-          } else {
-            roam.moving = false;
-            roam.waitTimer = roam.faceCameraOnArrive ? 10 : (2 + Math.random() * 3);
-            playMatchingAnim(['idle', 'breath', 'chin']);
+      if (bill) {
+        if (roam.jumpTimer > 0) {
+          roam.jumpTimer = Math.max(0, roam.jumpTimer - dt);
+          const progress = 1 - roam.jumpTimer / roam.jumpDuration;
+          bill.position.y = Math.sin(progress * Math.PI) * roam.jumpHeight;
+          if (roam.jumpTimer === 0) {
+            bill.position.y = 0;
+            playMatchingAnim(['idle', 'breath']);
           }
-        } else if (roam.faceCameraOnArrive && now < roam.overrideUntil) {
-          faceTowardCamera();
-        } else if (autoRoam && now >= roam.overrideUntil) {
-          roam.faceCameraOnArrive = false;
-          roam.waitTimer -= dt;
-          if (roam.waitTimer <= 0) pickTarget();
+        } else {
+          bill.position.y = 0;
+        }
+
+        if (autoRoam || now < roam.overrideUntil) {
+          if (roam.moving) {
+            const dir = new THREE.Vector3().subVectors(roam.target, bill.position);
+            dir.y = 0;
+            const dist = dir.length();
+            if (dist > 0.15) {
+              isWalkingNow = true;
+              dir.normalize();
+              const yaw = Math.atan2(dir.x, dir.z);
+              const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
+              bill.quaternion.slerp(qTarget, Math.min(1, dt * 6));
+              bill.position.addScaledVector(dir, roam.speed * dt);
+            } else {
+              roam.moving = false;
+              roam.waitTimer = roam.faceCameraOnArrive ? 10 : (2 + Math.random() * 3);
+              playMatchingAnim(['idle', 'breath']);
+            }
+          } else if (roam.faceCameraOnArrive && now < roam.overrideUntil) {
+            faceTowardCamera();
+          } else if (autoRoam && now >= roam.overrideUntil) {
+            roam.faceCameraOnArrive = false;
+            roam.waitTimer -= dt;
+            if (roam.waitTimer <= 0) pickTarget();
+          }
         }
       }
 
       if (mixer) {
         mixer.update(dt);
-        applyArmPoseAndSwing(dt, isWalkingNow);
+        applyHandsBehindBackPose(dt, isWalkingNow);
       }
 
       controls.update();
@@ -741,4 +1039,3 @@ Messaggio dell'utente: ${userText}`;
   </script>
 </body>
 </html>
-    
