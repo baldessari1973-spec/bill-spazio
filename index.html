@@ -7,13 +7,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bill" />
   <title>Bill — Spazio 3D</title>
-  <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231d4ed8'/%3E%3Ccircle cx='64' cy='66' r='31' fill='%23f8fafc'/%3E%3Cpath d='M36 56c4-18 52-18 56 0-8-6-48-6-56 0z' fill='%230f172a'/%3E%3Ccircle cx='52' cy='67' r='4.2' fill='%230f172a'/%3E%3Ccircle cx='76' cy='67' r='4.2' fill='%230f172a'/%3E%3Cpath d='M53 80q11 8 22 0' stroke='%230f172a' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231d4ed8'/%3E%3Ccircle cx='64' cy='66' r='31' fill='%23f8fafc'/%3E%3Cpath d='M36 56c4-18 52-18 56 0-8-6-48-6-56 0z' fill='%230f172a'/%3E%3Ccircle cx='52' cy='67' r='4.2' fill='%230f172a'/%3E%3Ccircle cx='76' cy='67' r='4.2' fill='%230f172a'/%3E%3Cpath d='M53 80q11 8 22 0' stroke='%230f172a' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background: #0d1b2a; color: #f8fafc;
+      touch-action: none;
     }
     #hud {
       position: fixed;
@@ -40,13 +39,10 @@
     .titleRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .badge {
       font-size: 11px; padding: 2px 8px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(125, 211, 252, 0.3);
-      white-space: nowrap;
+      background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+      border: 1px solid rgba(125, 211, 252, 0.3); white-space: nowrap;
     }
-    .gearWrap {
-      pointer-events: auto;
-      z-index: 45;
-    }
+    .gearWrap { pointer-events: auto; z-index: 45; }
     #gearBtn {
       width: 44px; height: 44px; padding: 0;
       display: flex; align-items: center; justify-content: center;
@@ -63,60 +59,50 @@
       display: none;
       position: fixed;
       top: calc(max(12px, env(safe-area-inset-top)) + 52px);
-      left: 12px;
-      right: 12px;
-      max-width: 340px;
-      margin-left: auto;
-      max-height: 74vh;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      z-index: 50;
+      left: 12px; right: 12px;
+      max-width: 340px; margin-left: auto;
+      max-height: 74vh; overflow-y: auto;
+      -webkit-overflow-scrolling: touch; z-index: 50;
     }
     #settingsMenu.open { display: block; }
     .secTitle {
       font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.05em; color: #94a3b8;
-      margin: 8px 0 6px;
+      letter-spacing: 0.05em; color: #94a3b8; margin: 8px 0 6px;
     }
     .secTitle:first-child { margin-top: 0; }
+    .infoBoxRow {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px; padding: 8px 10px;
+    }
     .colorPreviewRow {
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; margin-bottom: 8px;
     }
-    .colorChip {
-      display: flex; align-items: center; gap: 8px;
-    }
+    .colorChip { display: flex; align-items: center; gap: 8px; }
     #colorDot {
       width: 24px; height: 24px; border-radius: 7px;
-      border: 1px solid rgba(255,255,255,0.35);
-      background: #0d1b2a;
+      border: 1px solid rgba(255, 255, 255, 0.35); background: #0d1b2a;
     }
     .colorHex { font-size: 12px; font-weight: 600; color: #e2e8f0; font-variant-numeric: tabular-nums; }
     .colorGrid {
-      display: grid;
-      grid-template-columns: repeat(9, 1fr);
-      gap: 5px;
-      margin-bottom: 10px;
+      display: grid; grid-template-columns: repeat(9, 1fr);
+      gap: 5px; margin-bottom: 10px;
     }
     .gridCell {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      padding: 0;
-      border-radius: 6px;
-      border: 1.5px solid rgba(255,255,255,0.22);
+      width: 100%; aspect-ratio: 1 / 1; padding: 0;
+      border-radius: 6px; border: 1.5px solid rgba(255, 255, 255, 0.25);
       cursor: pointer;
     }
     .gridCell.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 2px #38bdf8;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px #ffffff;
       transform: scale(1.06);
     }
-    .sliderGroup {
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .sliderRow {
-      display: flex; align-items: center; gap: 8px; font-size: 11px; color: #cbd5e1;
-    }
+    .sliderGroup { display: flex; flex-direction: column; gap: 6px; }
+    .sliderRow { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #cbd5e1; }
     .sliderRow span { width: 58px; flex-shrink: 0; }
     input[type="range"] {
       flex: 1; height: 22px; margin: 0; padding: 0;
@@ -127,7 +113,7 @@
       height: 10px; border-radius: 999px; -webkit-appearance: none; appearance: none;
     }
     #lightSlider {
-      background: linear-gradient(to right, #05080f, #475569, #f8fafc);
+      background: linear-gradient(to right, #05080f, #475569, #ffffff);
       height: 10px; border-radius: 999px; -webkit-appearance: none; appearance: none;
     }
     .toggles { display: flex; flex-direction: column; gap: 8px; }
@@ -137,19 +123,34 @@
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(30, 41, 59, 0.94);
-      color: #f8fafc;
-      font-size: 14px;
+      color: #f8fafc; font-size: 14px;
     }
-    .divider {
-      height: 1px; background: rgba(255, 255, 255, 0.12);
-      margin: 10px 0;
+    .divider { height: 1px; background: rgba(255, 255, 255, 0.12); margin: 10px 0; }
+    #pencilBtn {
+      position: fixed; right: 16px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: 56px; height: 56px; border-radius: 999px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; z-index: 35; background: #0284c7;
+      border: 1px solid #7dd3fc;
+      box-shadow: 0 10px 26px rgba(2, 132, 199, 0.45);
+      touch-action: manipulation;
     }
+    #pencilBtn.hidden { display: none; }
     #chatbox {
-      position: fixed;
+      display: none; position: fixed;
       left: 10px; right: 10px;
       bottom: max(10px, env(safe-area-inset-bottom));
-      max-width: 720px; margin: 0 auto;
-      z-index: 25;
+      max-width: 720px; margin: 0 auto; z-index: 40;
+    }
+    #chatbox.open { display: block; }
+    .chatTopBar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px; font-size: 12px; color: #cbd5e1;
+    }
+    #closeChatBtn {
+      padding: 5px 10px; font-size: 12px;
+      border-radius: 8px; background: #334155; border-color: #64748b;
     }
     #log {
       max-height: 122px; overflow-y: auto;
@@ -172,7 +173,7 @@
     .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; line-height: 1.35; }
     .hint.ok { color: #6ee7b7; }
   </style>
-  </head>
+</head>
 <body>
   <div id="hud">
     <div class="panel" id="topBox">
@@ -180,14 +181,20 @@
         <strong>Bill</strong>
         <span class="badge" id="statusBadge">Caricamento...</span>
       </div>
-      <div id="dateBadge" class="hint" style="margin-top: 0; color: #cbd5e1;"></div>
       <div id="envBadge" class="hint" style="margin-top: 0;">Sfondo: #0D1B2A</div>
+      <div id="scaleBadge" class="hint" style="margin-top: 0;">Scala: 1.00x</div>
     </div>
 
     <div class="gearWrap" id="gearWrap">
       <button id="gearBtn" type="button" title="Impostazioni" aria-label="Impostazioni">⚙️</button>
 
       <div class="panel" id="settingsMenu">
+        <div class="secTitle">Data e ora</div>
+        <div class="infoBoxRow">
+          <span id="dateBadge">Caricamento data...</span>
+        </div>
+
+        <div class="divider"></div>
         <div class="secTitle">Colore sfondo (griglia e cursore)</div>
         <div class="colorPreviewRow">
           <div class="colorChip">
@@ -206,15 +213,15 @@
           </div>
           <div class="sliderRow">
             <span>Chiarezza</span>
-            <input type="range" id="lightSlider" min="6" max="88" value="11" />
+            <input type="range" id="lightSlider" min="6" max="100" value="11" />
           </div>
         </div>
 
         <div class="divider"></div>
-        <div class="secTitle">Posa braccia davanti a te</div>
+        <div class="secTitle">Posa braccia / mani</div>
         <select id="armPoseSelect" style="padding: 8px 10px; width: 100%;">
-          <option value="idle">Abbassate lungo i fianchi (IDLE)</option>
-          <option value="crossed">Braccia incrociate</option>
+          <option value="idle">Lungo i fianchi (leggermente staccate)</option>
+          <option value="crossed">Animazione mani / braccia incrociate</option>
         </select>
 
         <div class="divider"></div>
@@ -233,18 +240,23 @@
     </div>
   </div>
 
+  <button id="pencilBtn" type="button" title="Scrivi a Bill" aria-label="Scrivi a Bill">✏️</button>
+
   <div class="panel" id="chatbox">
+    <div class="chatTopBar">
+      <strong>Chat con Bill</strong>
+      <button id="closeChatBtn" type="button">Chiudi</button>
+    </div>
     <div id="log">
       <div class="msg"><strong>Bill:</strong> Sto arrivando davanti a te per salutarti...</div>
     </div>
     <div class="row">
-      <input type="text" id="promptInput" placeholder="Parla con Bill (es. 'che giorno è?', 'incrocia le braccia')..." autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" />
+      <input type="text" id="promptInput" placeholder="Scrivi a Bill..." autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" />
       <button id="sendBtn" type="button">Invia</button>
       <button id="micBtn" type="button" class="secondary" title="Parla">Mic</button>
     </div>
   </div>
-
-  <script type="importmap">
+    <script type="importmap">
     {
       "imports": {
         "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
@@ -263,10 +275,7 @@
       const now = new Date();
       const weekday = now.toLocaleDateString('it-IT', { weekday: 'long' });
       const fullDate = now.toLocaleDateString('it-IT', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
       });
       const time = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
       return {
@@ -298,6 +307,9 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.enableRotate = false;
+    controls.enablePan = false;
+    controls.enableZoom = false;
     controls.target.set(0, 1.0, 0);
     controls.update();
 
@@ -309,21 +321,17 @@
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.9,
-      metalness: 0.05
-    });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
     const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 64), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
     const PALETTE_36 = [
-      '#090d16', '#0d1b2a', '#172554', '#1e3a8a', '#1d4ed8', '#0369a1', '#0f766e', '#065f46', '#14532d',
-      '#18181b', '#1e293b', '#334155', '#3b82f6', '#0ea5e9', '#14b8a6', '#10b981', '#22c55e', '#4d7c0f',
-      '#27272a', '#312e81', '#4c1d95', '#6d28d9', '#7e22ce', '#a21caf', '#be185d', '#9f1239', '#7f1d1d',
-      '#3f2e21', '#451a03', '#78350f', '#92400e', '#b45309', '#c2410c', '#dc2626', '#475569', '#64748b'
+      '#ffffff', '#f1f5f9', '#cbd5e1', '#94a3b8', '#64748b', '#334155', '#1e293b', '#0d1b2a', '#090d16',
+      '#172554', '#1e3a8a', '#1d4ed8', '#2563eb', '#0284c7', '#0ea5e9', '#0f766e', '#14b8a6', '#10b981',
+      '#065f46', '#14532d', '#22c55e', '#4d7c0f', '#312e81', '#4c1d95', '#6d28d9', '#7e22ce', '#a21caf',
+      '#be185d', '#9f1239', '#7f1d1d', '#dc2626', '#c2410c', '#b45309', '#92400e', '#78350f', '#3f2e21'
     ];
 
     const colorGrid = document.getElementById('colorGrid');
@@ -335,8 +343,7 @@
     const lightSlider = document.getElementById('lightSlider');
 
     function hslToHex(h, s, l) {
-      s /= 100;
-      l /= 100;
+      s /= 100; l /= 100;
       const k = (n) => (n + h / 30) % 12;
       const a = s * Math.min(l, 1 - l);
       const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
@@ -361,7 +368,7 @@
         const hsl = { h: 0, s: 0, l: 0 };
         col.getHSL(hsl);
         hueSlider.value = Math.round(hsl.h * 360);
-        lightSlider.value = Math.max(6, Math.min(88, Math.round(hsl.l * 100)));
+        lightSlider.value = Math.max(6, Math.min(100, Math.round(hsl.l * 100)));
       }
 
       document.querySelectorAll('.gridCell').forEach((cell) => {
@@ -373,10 +380,8 @@
 
     PALETTE_36.forEach((hex) => {
       const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'gridCell';
-      btn.dataset.color = hex.toLowerCase();
-      btn.style.backgroundColor = hex;
+      btn.type = 'button'; btn.className = 'gridCell';
+      btn.dataset.color = hex.toLowerCase(); btn.style.backgroundColor = hex;
       btn.setAttribute('aria-label', hex);
       btn.addEventListener('click', () => applySolidColor(hex, true));
       colorGrid.appendChild(btn);
@@ -385,69 +390,55 @@
     function onSliderColorChange() {
       const h = Number(hueSlider.value);
       const l = Number(lightSlider.value);
-      const hex = hslToHex(h, 68, l);
-      applySolidColor(hex, false);
+      const sat = l >= 98 ? 0 : 68;
+      applySolidColor(hslToHex(h, sat, l), false);
     }
 
     hueSlider.addEventListener('input', onSliderColorChange);
     lightSlider.addEventListener('input', onSliderColorChange);
     nativeColorPicker.addEventListener('input', (e) => applySolidColor(e.target.value, true));
+    applySolidColor(localStorage.getItem('bill_solid_bg') || DEFAULT_BG, true);
 
-    const savedBg = localStorage.getItem('bill_solid_bg') || DEFAULT_BG;
-    applySolidColor(savedBg, true);
-        const armPoseSelect = document.getElementById('armPoseSelect');
-    const savedArmPose = localStorage.getItem('bill_arm_pose') || 'idle';
-    armPoseSelect.value = savedArmPose === 'crossed' ? 'crossed' : 'idle';
-    armPoseSelect.addEventListener('change', (e) => {
-      localStorage.setItem('bill_arm_pose', e.target.value);
+    const armPoseSelect = document.getElementById('armPoseSelect');
+    armPoseSelect.value = localStorage.getItem('bill_arm_pose') === 'crossed' ? 'crossed' : 'idle';
+
+    const MIN_SCALE = 0.45;
+    const MAX_SCALE = 2.2;
+    const scaleBadge = document.getElementById('scaleBadge');
+    let currentBillScale = parseFloat(localStorage.getItem('bill_scale') || '1') || 1;
+    currentBillScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, currentBillScale));
+
+    function applyBillScale(val) {
+      currentBillScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, val));
+      if (bill) bill.scale.setScalar(currentBillScale);
+      scaleBadge.textContent = `Scala: ${currentBillScale.toFixed(2)}x`;
+      localStorage.setItem('bill_scale', String(currentBillScale));
+    }
+    applyBillScale(currentBillScale);
+
+    window.addEventListener('pagehide', () => localStorage.setItem('bill_scale', String(currentBillScale)));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') localStorage.setItem('bill_scale', String(currentBillScale));
     });
 
     let bill = null;
     let mixer = null;
     let currentAction = null;
-    let currentAnimName = '';
-    let walkPhase = 0;
     const actionsByName = {};
     const clipNames = [];
-
-    const armBones = {
-      leftShoulder: null,
-      rightShoulder: null,
-      leftUpperArm: null,
-      rightUpperArm: null,
-      leftForeArm: null,
-      rightForeArm: null
-    };
+    const armBones = { leftUpperArm: null, rightUpperArm: null };
 
     function findArmBones(root) {
       root.traverse((obj) => {
         if (!obj.isBone) return;
         const n = (obj.name || '').toLowerCase();
-
-        if (!armBones.leftShoulder && (n.includes('clavicle.l') || n.includes('clavicle_l') || n.includes('leftshoulder') || n.includes('shoulder.l') || n.includes('shoulder_l'))) {
-          armBones.leftShoulder = obj;
-        }
-        if (!armBones.rightShoulder && (n.includes('clavicle.r') || n.includes('clavicle_r') || n.includes('rightshoulder') || n.includes('shoulder.r') || n.includes('shoulder_r'))) {
-          armBones.rightShoulder = obj;
-        }
-
-        if (!armBones.leftUpperArm && (n.includes('upperarm.l') || n.includes('upper_arm.l') || n.includes('leftarm') || n.includes('leftupperarm') || n.includes('arm_l') || n.includes('l_upperarm') || n.includes('bicep.l'))) {
+        if (!armBones.leftUpperArm && (n.includes('upperarm.l') || n.includes('upper_arm.l') || n.includes('leftarm') || n.includes('leftupperarm') || n.includes('arm_l') || n.includes('l_upperarm'))) {
           armBones.leftUpperArm = obj;
         }
-        if (!armBones.rightUpperArm && (n.includes('upperarm.r') || n.includes('upper_arm.r') || n.includes('rightarm') || n.includes('rightupperarm') || n.includes('arm_r') || n.includes('r_upperarm') || n.includes('bicep.r'))) {
+        if (!armBones.rightUpperArm && (n.includes('upperarm.r') || n.includes('upper_arm.r') || n.includes('rightarm') || n.includes('rightupperarm') || n.includes('arm_r') || n.includes('r_upperarm'))) {
           armBones.rightUpperArm = obj;
         }
-
-        if (!armBones.leftForeArm && (n.includes('forearm.l') || n.includes('lower_arm.l') || n.includes('leftforearm') || n.includes('forearm_l') || n.includes('l_forearm') || n.includes('elbow.l'))) {
-          armBones.leftForeArm = obj;
-        }
-        if (!armBones.rightForeArm && (n.includes('forearm.r') || n.includes('lower_arm.r') || n.includes('rightforearm') || n.includes('forearm_r') || n.includes('r_forearm') || n.includes('elbow.r'))) {
-          armBones.rightForeArm = obj;
-        }
       });
-
-      if (!armBones.leftUpperArm && armBones.leftShoulder) armBones.leftUpperArm = armBones.leftShoulder;
-      if (!armBones.rightUpperArm && armBones.rightShoulder) armBones.rightUpperArm = armBones.rightShoulder;
     }
 
     function isWeirdOrAggressiveAnim(name) {
@@ -456,81 +447,13 @@
       );
     }
 
-    const _boneWorldPos = new THREE.Vector3();
-    const _childWorldPos = new THREE.Vector3();
-    const _curDir = new THREE.Vector3();
-    const _qAlign = new THREE.Quaternion();
-    const _parentWorldQ = new THREE.Quaternion();
-
-    function lowerBoneTowardSides(upperBone, sideSign, swingRad, crossedMode) {
-      if (!upperBone) return;
-      upperBone.updateWorldMatrix(true, false);
-
-      const child = upperBone.children.find((c) => c.isBone || c.isObject3D);
-      if (child) {
-        child.updateWorldMatrix(true, false);
-        upperBone.getWorldPosition(_boneWorldPos);
-        child.getWorldPosition(_childWorldPos);
-        _curDir.subVectors(_childWorldPos, _boneWorldPos);
-        if (_curDir.lengthSq() > 1e-6) {
-          _curDir.normalize();
-          const targetWorldDir = new THREE.Vector3(sideSign * 0.1, -1, crossedMode ? 0.32 : swingRad).normalize();
-          _qAlign.setFromUnitVectors(_curDir, targetWorldDir);
-          upperBone.getWorldQuaternion(_parentWorldQ);
-          _parentWorldQ.premultiply(_qAlign);
-
-          if (upperBone.parent) {
-            const invParent = upperBone.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-            upperBone.quaternion.copy(invParent.multiply(_parentWorldQ));
-          }
-          return;
-        }
-      }
-
-      upperBone.rotation.z = sideSign * -1.28;
-      upperBone.rotation.x = crossedMode ? -0.35 : swingRad;
+    function applySlightlySeparatedArms() {
+      if (armPoseSelect.value === 'crossed') return;
+      if (armBones.leftUpperArm) armBones.leftUpperArm.rotation.z += 0.08;
+      if (armBones.rightUpperArm) armBones.rightUpperArm.rotation.z -= 0.08;
     }
 
-    function applyNaturalArmsPose(dt, isWalking, facingUserIdle) {
-      const isLocomotion = isWalking || /walk|run|sprint|sneak|crouch|jog|move/.test(currentAnimName);
-      if (isLocomotion) {
-        walkPhase += dt * (isWalking ? 6.4 : 4.8);
-      } else {
-        walkPhase += dt * 1.3;
-      }
-
-      const swing = isLocomotion ? Math.sin(walkPhase) * 0.28 : Math.sin(walkPhase) * 0.02;
-      const useCrossed = !isLocomotion && facingUserIdle && armPoseSelect.value === 'crossed';
-
-      lowerBoneTowardSides(armBones.leftUpperArm, 1, -swing, useCrossed);
-      lowerBoneTowardSides(armBones.rightUpperArm, -1, swing, useCrossed);
-
-      if (useCrossed) {
-        if (armBones.leftForeArm) {
-          armBones.leftForeArm.rotation.x = -0.95;
-          armBones.leftForeArm.rotation.y = 0.55;
-          armBones.leftForeArm.rotation.z = 0.25;
-        }
-        if (armBones.rightForeArm) {
-          armBones.rightForeArm.rotation.x = -0.95;
-          armBones.rightForeArm.rotation.y = -0.55;
-          armBones.rightForeArm.rotation.z = -0.25;
-        }
-      } else {
-        const elbowBend = isLocomotion ? -0.18 - Math.max(0, -Math.sin(walkPhase)) * 0.22 : -0.12;
-        if (armBones.leftForeArm) {
-          armBones.leftForeArm.rotation.x = elbowBend;
-          armBones.leftForeArm.rotation.y = 0;
-          armBones.leftForeArm.rotation.z = 0;
-        }
-        if (armBones.rightForeArm) {
-          armBones.rightForeArm.rotation.x = elbowBend;
-          armBones.rightForeArm.rotation.y = 0;
-          armBones.rightForeArm.rotation.z = 0;
-        }
-      }
-    }
-        const statusBadge = document.getElementById('statusBadge');
+    const statusBadge = document.getElementById('statusBadge');
     function setStatus(txt) { statusBadge.textContent = txt; }
 
     function appendLog(who, text, type = '') {
@@ -547,32 +470,20 @@
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'it-IT';
-        u.rate = 1.03;
+        u.lang = 'it-IT'; u.rate = 1.03;
         window.speechSynthesis.speak(u);
       } catch (_) {}
-    }
-
-    const chatHistory = [];
-    let nextInitiativeAt = performance.now() + 24000;
-    let hasGreetedOnStartup = false;
-
-    function markUserActivity() {
-      nextInitiativeAt = performance.now() + 25000 + Math.random() * 10000;
     }
 
     function playAnimationByKey(key) {
       if (!mixer || !key) return false;
       const k = key.toLowerCase().trim();
       if (isWeirdOrAggressiveAnim(k)) return false;
-
       const entry = actionsByName[k]
         ? [k, actionsByName[k]]
         : Object.entries(actionsByName).find(([name]) => name.includes(k) && !isWeirdOrAggressiveAnim(name));
       if (!entry) return false;
-
-      const [matchedName, next] = entry;
-      currentAnimName = matchedName;
+      const [, next] = entry;
       if (next === currentAction) return true;
       next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       if (currentAction) currentAction.crossFadeTo(next, 0.35, true);
@@ -586,29 +497,33 @@
         const found = Object.keys(actionsByName).find(
           (name) => name.includes(item.toLowerCase()) && !isWeirdOrAggressiveAnim(name)
         );
-        if (found) {
-          playAnimationByKey(found);
-          return found;
-        }
+        if (found) { playAnimationByKey(found); return found; }
       }
       const safeFallback = Object.keys(actionsByName).find((name) => !isWeirdOrAggressiveAnim(name));
-      if (safeFallback) {
-        playAnimationByKey(safeFallback);
-        return safeFallback;
-      }
+      if (safeFallback) { playAnimationByKey(safeFallback); return safeFallback; }
       return null;
     }
 
+    armPoseSelect.addEventListener('change', (e) => {
+      localStorage.setItem('bill_arm_pose', e.target.value);
+      if (e.target.value === 'crossed') {
+        playMatchingAnim(['cross', 'crossed', 'hand', 'idle', 'breath']);
+      } else {
+        playMatchingAnim(['idle', 'breath', 'stand']);
+      }
+    });
+        const chatHistory = [];
+    let nextInitiativeAt = performance.now() + 24000;
+    let hasGreetedOnStartup = false;
+
+    function markUserActivity() {
+      nextInitiativeAt = performance.now() + 25000 + Math.random() * 10000;
+    }
+
     const roam = {
-      target: new THREE.Vector3(),
-      waitTimer: 0,
-      moving: false,
-      overrideUntil: 0,
-      faceCameraOnArrive: false,
-      speed: 1.45,
-      jumpTimer: 0,
-      jumpDuration: 0.75,
-      jumpHeight: 0.9
+      target: new THREE.Vector3(), waitTimer: 0, moving: false,
+      overrideUntil: 0, faceCameraOnArrive: false, speed: 1.45,
+      jumpTimer: 0, jumpDuration: 0.75, jumpHeight: 0.9
     };
 
     function triggerRealJump() {
@@ -623,23 +538,16 @@
       camDir.y = 0;
       if (camDir.lengthSq() < 0.0001) camDir.set(0, 0, -1);
       camDir.normalize();
-
       const spot = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 2.3);
       spot.y = 0;
-      const maxRadius = 6.5;
-      if (spot.length() > maxRadius) {
-        spot.setLength(maxRadius);
-      }
+      if (spot.length() > 6.5) spot.setLength(6.5);
       return spot;
     }
 
     function faceTowardCamera() {
       if (!bill) return;
-      const dx = camera.position.x - bill.position.x;
-      const dz = camera.position.z - bill.position.z;
-      const yaw = Math.atan2(dx, dz);
-      const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
-      bill.quaternion.slerp(qTarget, 0.25);
+      const yaw = Math.atan2(camera.position.x - bill.position.x, camera.position.z - bill.position.z);
+      bill.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), 0.25);
     }
 
     function comeInFrontOfUser(durationMs = 18000, greetMessage = '') {
@@ -649,28 +557,20 @@
       roam.overrideUntil = performance.now() + durationMs;
       roam.waitTimer = durationMs / 1000;
       if (dist > 0.3) {
-        roam.moving = true;
-        roam.speed = 1.75;
-        roam.faceCameraOnArrive = true;
+        roam.moving = true; roam.speed = 1.75; roam.faceCameraOnArrive = true;
         playMatchingAnim(['walk', 'sneak', 'crouch']);
       } else {
-        roam.moving = false;
-        roam.faceCameraOnArrive = true;
-        playMatchingAnim(['idle', 'breath']);
+        roam.moving = false; roam.faceCameraOnArrive = true;
+        playMatchingAnim(armPoseSelect.value === 'crossed' ? ['cross', 'crossed', 'idle'] : ['idle', 'breath']);
       }
-      if (greetMessage) {
-        appendLog('Bill', greetMessage);
-        speak(greetMessage);
-      }
+      if (greetMessage) { appendLog('Bill', greetMessage); speak(greetMessage); }
     }
 
     function pickTarget() {
       const r = 1.6 + Math.random() * 4.8;
       const a = Math.random() * Math.PI * 2;
       roam.target.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-      roam.moving = true;
-      roam.faceCameraOnArrive = false;
-      roam.speed = 1.35;
+      roam.moving = true; roam.faceCameraOnArrive = false; roam.speed = 1.35;
       playMatchingAnim(['walk', 'sneak', 'crouch']);
     }
 
@@ -696,10 +596,7 @@
     }
 
     const savedKey = localStorage.getItem('bill_gemini_key');
-    if (savedKey) {
-      apiKeyInput.value = savedKey;
-      updateKeyUI();
-    }
+    if (savedKey) { apiKeyInput.value = savedKey; updateKeyUI(); }
     apiKeyInput.addEventListener('input', updateKeyUI);
     apiKeyInput.addEventListener('change', updateKeyUI);
 
@@ -708,25 +605,20 @@
       './bill.glb',
       (gltf) => {
         bill = gltf.scene;
-        bill.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-          }
-        });
+        bill.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
         findArmBones(bill);
+        bill.scale.setScalar(currentBillScale);
         bill.position.set(0, 0, -2.2);
         scene.add(bill);
 
         mixer = new THREE.AnimationMixer(bill);
         gltf.animations.forEach((clip, i) => {
           const rawName = clip.name || `anim_${i + 1}`;
-          const key = rawName.toLowerCase();
           clipNames.push(rawName);
-          actionsByName[key] = mixer.clipAction(clip);
+          actionsByName[rawName.toLowerCase()] = mixer.clipAction(clip);
         });
 
-        playMatchingAnim(['idle', 'breath', 'stand']);
+        playMatchingAnim(armPoseSelect.value === 'crossed' ? ['cross', 'crossed', 'idle'] : ['idle', 'breath', 'stand']);
         setStatus(`${clipNames.length} animazioni`);
 
         if (!hasGreetedOnStartup) {
@@ -738,10 +630,7 @@
         }
       },
       (xhr) => {
-        if (xhr.total > 0) {
-          const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
-          setStatus(`Carico ${pct}%`);
-        }
+        if (xhr.total > 0) setStatus(`Carico ${Math.min(100, Math.round((xhr.loaded / xhr.total) * 100))}%`);
       },
       (err) => {
         console.error(err);
@@ -757,7 +646,7 @@
       const prompt = isInitiative
         ? `Sei Bill, un personaggio 3D vivo, brillante e conversazionale su iPhone.
 Data e ora attuali: ${dtInfo.fullDate}, ore ${dtInfo.time}.
-L'utente è in silenzio da un po'. Prendi l'iniziativa in modo spontaneo e coinvolgente (una battuta, un pensiero sul giorno della settimana, una domanda aperta o la voglia di fare un giro). L'utente può interromperti in qualsiasi momento.
+L'utente è in silenzio da un po'. Prendi l'iniziativa in modo spontaneo e coinvolgente.
 Rispondi SOLO con un oggetto JSON valido:
 {"reply":"risposta naturale e breve in italiano","anim_name":"uno dei nomi esatti della lista oppure vuoto","move":"wander|approach|stop","jump":false}
 Lista animazioni disponibili: ${JSON.stringify(safeClips)}
@@ -765,7 +654,7 @@ Storico recente:
 ${historySnippet}`
         : `Sei Bill, un personaggio 3D vivo, espressivo e colloquiale su iPhone.
 Data e ora attuali: ${dtInfo.fullDate}, ore ${dtInfo.time}.
-Mantieni il filo del discorso, parla in modo fluido e naturale senza frasi robotiche.
+Mantieni il filo del discorso, parla in modo fluido e naturale.
 Rispondi SOLO con un oggetto JSON valido:
 {"reply":"risposta naturale in italiano","anim_name":"uno dei nomi esatti della lista oppure vuoto","move":"wander|approach|stop","jump":false}
 Lista animazioni disponibili: ${JSON.stringify(safeClips)}
@@ -775,7 +664,6 @@ Nuovo messaggio dell'utente: ${userText}`;
 
       const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
       let lastError = null;
-
       for (const modelName of models) {
         try {
           const res = await fetch(
@@ -789,21 +677,12 @@ Nuovo messaggio dell'utente: ${userText}`;
               })
             }
           );
-
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            const errMsg = data?.error?.message || JSON.stringify(data) || 'Nessun dettaglio';
-            throw new Error(`[${modelName}] HTTP ${res.status} — ${errMsg}`);
-          }
-
+          if (!res.ok) throw new Error(`[${modelName}] HTTP ${res.status} — ${data?.error?.message || 'Errore'}`);
           const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const cleanJson = rawTxt.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-          return JSON.parse(cleanJson);
-        } catch (err) {
-          lastError = err;
-        }
+          return JSON.parse(rawTxt.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim());
+        } catch (err) { lastError = err; }
       }
-
       throw lastError || new Error('Nessun modello disponibile');
     }
 
@@ -821,7 +700,6 @@ Nuovo messaggio dell'utente: ${userText}`;
     function buildLocalReply(userText) {
       const low = userText.toLowerCase();
       const dtInfo = getItalianDateTimeInfo();
-
       if (low.includes('che giorno') || low.includes('che data') || low.includes('oggi che')) {
         return { reply: `Oggi è ${dtInfo.fullDate}!`, anim_name: 'idle', move: 'approach', jump: false };
       }
@@ -831,12 +709,8 @@ Nuovo messaggio dell'utente: ${userText}`;
       if (low.includes('incrocia')) {
         armPoseSelect.value = 'crossed';
         localStorage.setItem('bill_arm_pose', 'crossed');
-        return { reply: 'Ecco fatto, braccia incrociate davanti a te!', anim_name: 'idle', move: 'approach', jump: false };
-      }
-      if (low.includes('abbassa') || low.includes('rilassa')) {
-        armPoseSelect.value = 'idle';
-        localStorage.setItem('bill_arm_pose', 'idle');
-        return { reply: 'Ok, braccia rilassate lungo i fianchi.', anim_name: 'idle', move: 'approach', jump: false };
+        playMatchingAnim(['cross', 'crossed', 'hand', 'idle']);
+        return { reply: 'Ecco fatto, animazione attiva!', anim_name: 'idle', move: 'approach', jump: false };
       }
       if (low.includes('ciao') || low.includes('buongiorno') || low.includes('buonasera') || low.includes('ehi')) {
         return { reply: `Ciao! Buon ${dtInfo.weekday.toLowerCase()}. Di cosa ti va di parlare oggi?`, anim_name: 'idle', move: 'approach', jump: false };
@@ -851,35 +725,26 @@ Nuovo messaggio dell'utente: ${userText}`;
         return { reply: 'Eccomi proprio davanti a te. Dimmi pure!', anim_name: 'walk', move: 'approach', jump: false };
       }
       if (low.includes('cammin') || low.includes('gira') || low.includes('muov')) {
-        return { reply: 'Va bene, faccio un giro tranquillo muovendo le braccia al passo.', anim_name: 'walk', move: 'wander', jump: false };
+        return { reply: 'Va bene, faccio un giro tranquillo.', anim_name: 'walk', move: 'wander', jump: false };
       }
       if (low.includes('ferm')) {
         return { reply: 'Perfetto, resto qui fermo ad ascoltarti.', anim_name: 'idle', move: 'stop', jump: false };
       }
       return {
         reply: `Ti seguo benissimo: "${userText}". Vuoi approfondire questo discorso o cambiare argomento?`,
-        anim_name: 'idle',
-        move: 'approach',
-        jump: false
+        anim_name: 'idle', move: 'approach', jump: false
       };
     }
         async function triggerInitiative() {
-      if (!bill) return;
-      if (!document.getElementById('proactiveTalk').checked) return;
-
+      if (!bill || !document.getElementById('proactiveTalk').checked) return;
       markUserActivity();
       setStatus('Bill parla...');
       const apiKey = apiKeyInput.value.trim();
       let decision = null;
-
       if (apiKey) {
-        try {
-          decision = await callGemini(apiKey, '', true);
-        } catch (_) {}
+        try { decision = await callGemini(apiKey, '', true); } catch (_) {}
       }
-      if (!decision) {
-        decision = buildLocalInitiative();
-      }
+      if (!decision) decision = buildLocalInitiative();
 
       chatHistory.push({ role: 'model', text: decision.reply });
       appendLog('Bill', decision.reply);
@@ -888,16 +753,11 @@ Nuovo messaggio dell'utente: ${userText}`;
       if (decision.jump) {
         triggerRealJump();
       } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
-        const ok = playAnimationByKey(decision.anim_name);
-        if (!ok) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
+        if (!playAnimationByKey(decision.anim_name)) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
       }
 
-      if (decision.move === 'wander') {
-        roam.overrideUntil = 0;
-        pickTarget();
-      } else if (decision.move === 'approach') {
-        comeInFrontOfUser(14000);
-      }
+      if (decision.move === 'wander') { roam.overrideUntil = 0; pickTarget(); }
+      else if (decision.move === 'approach') comeInFrontOfUser(14000);
       setStatus(`${clipNames.length} animazioni`);
     }
 
@@ -911,8 +771,7 @@ Nuovo messaggio dell'utente: ${userText}`;
       const wantsWalk = /\bcammin|\bgira|\bmuov/.test(low);
 
       if (wantsJump) {
-        roam.moving = false;
-        roam.faceCameraOnArrive = true;
+        roam.moving = false; roam.faceCameraOnArrive = true;
         roam.overrideUntil = performance.now() + 12000;
         triggerRealJump();
       } else if (!wantsWalk) {
@@ -923,19 +782,11 @@ Nuovo messaggio dell'utente: ${userText}`;
 
       const apiKey = apiKeyInput.value.trim();
       let decision = null;
-
       if (apiKey) {
-        try {
-          decision = await callGemini(apiKey, userText, false);
-        } catch (e) {
-          console.error(e);
-          appendLog('Sistema', `Errore chiave/AI: ${e.message}`, 'err');
-        }
+        try { decision = await callGemini(apiKey, userText, false); }
+        catch (e) { console.error(e); appendLog('Sistema', `Errore chiave/AI: ${e.message}`, 'err'); }
       }
-
-      if (!decision) {
-        decision = buildLocalReply(userText);
-      }
+      if (!decision) decision = buildLocalReply(userText);
 
       chatHistory.push({ role: 'model', text: decision.reply });
       appendLog('Bill', decision.reply);
@@ -944,24 +795,81 @@ Nuovo messaggio dell'utente: ${userText}`;
       if (decision.jump || wantsJump) {
         triggerRealJump();
       } else if (decision.anim_name && !isWeirdOrAggressiveAnim(decision.anim_name)) {
-        const ok = playAnimationByKey(decision.anim_name);
-        if (!ok) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
+        if (!playAnimationByKey(decision.anim_name)) playMatchingAnim([decision.anim_name, 'idle', 'breath']);
       }
 
-      if (decision.move === 'wander') {
-        roam.overrideUntil = 0;
-        pickTarget();
-      } else if (!wantsJump && !decision.jump) {
-        comeInFrontOfUser(16000);
-      }
+      if (decision.move === 'wander') { roam.overrideUntil = 0; pickTarget(); }
+      else if (!wantsJump && !decision.jump) comeInFrontOfUser(16000);
       setStatus(bill ? `${clipNames.length} animazioni` : 'Pronto');
     }
 
-    function toggleSettingsMenu(e) {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
+    let gestureMode = null;
+    let lastSingleX = 0;
+    let initialPinchDist = 0;
+    let initialPinchScale = 1;
+
+    function getTouchDistance(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      if (!bill) return;
+      markUserActivity();
+      if (e.touches.length === 1) {
+        gestureMode = 'rotate';
+        lastSingleX = e.touches[0].clientX;
+      } else if (e.touches.length >= 2) {
+        gestureMode = 'pinch';
+        initialPinchDist = Math.max(10, getTouchDistance(e.touches[0], e.touches[1]));
+        initialPinchScale = currentBillScale;
       }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchmove', (e) => {
+      if (!bill) return;
+      markUserActivity();
+      if (e.touches.length >= 2) {
+        gestureMode = 'pinch';
+        const dist = Math.max(10, getTouchDistance(e.touches[0], e.touches[1]));
+        applyBillScale(initialPinchScale * (dist / Math.max(10, initialPinchDist)));
+      } else if (e.touches.length === 1 && gestureMode === 'rotate') {
+        const dx = e.touches[0].clientX - lastSingleX;
+        lastSingleX = e.touches[0].clientX;
+        bill.rotation.y += dx * 0.014;
+        roam.overrideUntil = performance.now() + 8000;
+      }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) gestureMode = null;
+      else if (e.touches.length === 1) { gestureMode = 'rotate'; lastSingleX = e.touches[0].clientX; }
+    }, { passive: true });
+
+    const pencilBtn = document.getElementById('pencilBtn');
+    const chatbox = document.getElementById('chatbox');
+    const closeChatBtn = document.getElementById('closeChatBtn');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    function openChatbox() {
+      markUserActivity();
+      chatbox.classList.add('open');
+      pencilBtn.classList.add('hidden');
+      if (bill) comeInFrontOfUser(16000);
+      setTimeout(() => promptInput.focus(), 60);
+    }
+
+    function closeChatbox() {
+      chatbox.classList.remove('open');
+      pencilBtn.classList.remove('hidden');
+      promptInput.blur();
+    }
+
+    pencilBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openChatbox(); });
+    closeChatBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeChatbox(); });
+
+    function toggleSettingsMenu(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
       settingsMenu.classList.toggle('open');
     }
 
@@ -973,9 +881,6 @@ Nuovo messaggio dell'utente: ${userText}`;
         settingsMenu.classList.remove('open');
       }
     });
-
-    const promptInput = document.getElementById('promptInput');
-    const sendBtn = document.getElementById('sendBtn');
 
     function submitPrompt() {
       const txt = promptInput.value.trim();
@@ -990,17 +895,8 @@ Nuovo messaggio dell'utente: ${userText}`;
       if (bill) comeInFrontOfUser(16000);
     });
 
-    sendBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      submitPrompt();
-    });
-
-    promptInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        submitPrompt();
-      }
-    });
+    sendBtn.addEventListener('click', (e) => { e.preventDefault(); submitPrompt(); });
+    promptInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitPrompt(); } });
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const micBtn = document.getElementById('micBtn');
@@ -1008,12 +904,7 @@ Nuovo messaggio dell'utente: ${userText}`;
       const rec = new SpeechRec();
       rec.lang = 'it-IT';
       micBtn.addEventListener('click', () => {
-        try {
-          markUserActivity();
-          comeInFrontOfUser(16000);
-          rec.start();
-          setStatus('Ascolto...');
-        } catch (_) {}
+        try { markUserActivity(); comeInFrontOfUser(16000); rec.start(); setStatus('Ascolto...'); } catch (_) {}
       });
       rec.onresult = (e) => askBill(e.results[0][0].transcript);
       rec.onerror = () => setStatus('Mic non attivo');
@@ -1026,20 +917,14 @@ Nuovo messaggio dell'utente: ${userText}`;
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.1);
       const now = performance.now();
-
       const autoRoam = document.getElementById('autoRoam').checked;
-      let isWalkingNow = false;
-      let facingUserIdle = false;
 
       if (bill) {
         if (roam.jumpTimer > 0) {
           roam.jumpTimer = Math.max(0, roam.jumpTimer - dt);
           const progress = 1 - roam.jumpTimer / roam.jumpDuration;
           bill.position.y = Math.sin(progress * Math.PI) * roam.jumpHeight;
-          if (roam.jumpTimer === 0) {
-            bill.position.y = 0;
-            playMatchingAnim(['idle', 'breath']);
-          }
+          if (roam.jumpTimer === 0) { bill.position.y = 0; playMatchingAnim(['idle', 'breath']); }
         } else {
           bill.position.y = 0;
         }
@@ -1049,7 +934,6 @@ Nuovo messaggio dell'utente: ${userText}`;
           dir.y = 0;
           const dist = dir.length();
           if (dist > 0.14) {
-            isWalkingNow = true;
             dir.normalize();
             const yaw = Math.atan2(dir.x, dir.z);
             const qTarget = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
@@ -1060,23 +944,20 @@ Nuovo messaggio dell'utente: ${userText}`;
             roam.waitTimer = roam.faceCameraOnArrive ? 12 : (2 + Math.random() * 3);
             playMatchingAnim(['idle', 'breath']);
           }
-        } else if (roam.faceCameraOnArrive && now < roam.overrideUntil) {
+        } else if (roam.faceCameraOnArrive && now < roam.overrideUntil && gestureMode !== 'rotate') {
           faceTowardCamera();
-          facingUserIdle = true;
-        } else if (autoRoam && now >= roam.overrideUntil) {
+        } else if (autoRoam && now >= roam.overrideUntil && gestureMode !== 'rotate') {
           roam.faceCameraOnArrive = false;
           roam.waitTimer -= dt;
           if (roam.waitTimer <= 0) pickTarget();
         }
 
-        if (now >= nextInitiativeAt && !roam.moving) {
-          triggerInitiative();
-        }
+        if (now >= nextInitiativeAt && !roam.moving) triggerInitiative();
       }
 
       if (mixer) {
         mixer.update(dt);
-        applyNaturalArmsPose(dt, isWalkingNow, facingUserIdle);
+        applySlightlySeparatedArms();
       }
 
       controls.update();
