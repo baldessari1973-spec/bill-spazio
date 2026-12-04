@@ -66,6 +66,7 @@
     .msg { margin-bottom: 5px; }
     .msg strong { color: #38bdf8; }
     .msg.user strong { color: #6ee7b7; }
+    .msg.err strong { color: #fca5a5; }
     .row { display: flex; gap: 6px; align-items: center; }
     input[type="text"] { flex: 1; min-width: 0; padding: 10px 12px; }
     button {
@@ -74,6 +75,7 @@
     }
     button:active { transform: scale(0.98); }
     button.secondary { background: #334155; border-color: #64748b; }
+    button.activeKey { background: #065f46; border-color: #34d399; }
     #keyDrawer {
       display: none; margin-top: 8px; padding-top: 8px;
       border-top: 1px solid rgba(255,255,255,0.1);
@@ -81,6 +83,7 @@
     #keyDrawer.open { display: block; }
     #keyDrawer input { width: 100%; padding: 8px 10px; font-size: 13px; }
     .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    .hint.ok { color: #6ee7b7; }
   </style>
   <script type="importmap">
     {
@@ -117,13 +120,13 @@
       <div class="msg"><strong>Bill:</strong> Ehi! Sto preparando il mio spazio. Appena carico, possiamo chiacchierare o posso muovermi da solo.</div>
     </div>
     <div class="row">
-      <input type="text" id="promptInput" placeholder="Scrivi a Bill (es. 'vieni qui', 'in guardia', 'che pensi?')..." autocomplete="off" />
+      <input type="text" id="promptInput" placeholder="Scrivi a Bill (es. 'vieni qui', 'come ti chiami?', 'salta')..." autocomplete="off" />
       <button id="sendBtn">Invia</button>
       <button id="micBtn" class="secondary" title="Parla">Mic</button>
     </div>
     <div id="keyDrawer">
-      <input type="password" id="apiKeyInput" placeholder="Chiave API Gemini (opzionale: senza funziona già in locale)" />
-      <div class="hint">Senza chiave usa risposte e movimenti locali gratuiti. Con chiave Gemini ragiona in modo più libero.</div>
+      <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave API Gemini (AIza...)" />
+      <div class="hint" id="keyHint">Senza chiave usa risposte locali. Incollando la chiave viene salvata su questo iPhone.</div>
     </div>
   </div>
 
@@ -176,10 +179,10 @@
     const statusBadge = document.getElementById('statusBadge');
     function setStatus(txt) { statusBadge.textContent = txt; }
 
-    function appendLog(who, text, isUser = false) {
+    function appendLog(who, text, type = '') {
       const log = document.getElementById('log');
       const div = document.createElement('div');
-      div.className = `msg ${isUser ? 'user' : ''}`;
+      div.className = `msg ${type}`;
       div.innerHTML = `<strong>${who}:</strong> ${text}`;
       log.appendChild(div);
       log.scrollTop = log.scrollHeight;
@@ -196,18 +199,21 @@
     }
 
     function playAnimationByKey(key) {
-      if (!mixer || !key) return;
-      const k = key.toLowerCase();
+      if (!mixer || !key) return false;
+      const k = key.toLowerCase().trim();
       const next = actionsByName[k] || Object.entries(actionsByName).find(([name]) => name.includes(k))?.[1];
-      if (!next || next === currentAction) return;
+      if (!next) return false;
+      if (next === currentAction) return true;
       next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       if (currentAction) currentAction.crossFadeTo(next, 0.35, true);
       currentAction = next;
+      return true;
     }
 
     function playMatchingAnim(list) {
       for (const item of list) {
-        const found = Object.keys(actionsByName).find((name) => name.includes(item));
+        if (!item) continue;
+        const found = Object.keys(actionsByName).find((name) => name.includes(item.toLowerCase()));
         if (found) {
           playAnimationByKey(found);
           return found;
@@ -232,6 +238,37 @@
       roam.speed = Math.random() < 0.25 ? 2.5 : 1.3;
       playMatchingAnim(roam.speed > 2 ? ['run', 'sprint', 'walk'] : ['walk', 'sneak', 'crouch']);
     }
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+    const keyHint = document.getElementById('keyHint');
+
+    function updateKeyUI() {
+      const val = apiKeyInput.value.trim();
+      if (val) {
+        localStorage.setItem('bill_gemini_key', val);
+        toggleKeyBtn.textContent = 'AI Attiva ✓';
+        toggleKeyBtn.classList.remove('secondary');
+        toggleKeyBtn.classList.add('activeKey');
+        keyHint.textContent = 'Chiave salvata su questo iPhone. Bill usa Gemini per rispondere.';
+        keyHint.classList.add('ok');
+      } else {
+        localStorage.removeItem('bill_gemini_key');
+        toggleKeyBtn.textContent = 'AI / Chiave';
+        toggleKeyBtn.classList.add('secondary');
+        toggleKeyBtn.classList.remove('activeKey');
+        keyHint.textContent = 'Senza chiave usa risposte locali. Incollando la chiave viene salvata su questo iPhone.';
+        keyHint.classList.remove('ok');
+      }
+    }
+
+    const savedKey = localStorage.getItem('bill_gemini_key');
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+      updateKeyUI();
+    }
+    apiKeyInput.addEventListener('input', updateKeyUI);
+    apiKeyInput.addEventListener('change', updateKeyUI);
 
     const loader = new GLTFLoader();
     loader.load(
@@ -275,56 +312,73 @@
       (err) => {
         console.error(err);
         setStatus('Errore bill.glb');
-        appendLog('Bill', 'Non riesco a trovare bill.glb accanto a index.html.');
+        appendLog('Bill', 'Non riesco a trovare bill.glb accanto a index.html.', 'err');
       }
     );
 
+    async function callGemini(apiKey, userText) {
+      const prompt = `Sei Bill, un personaggio 3D autonomo, simpatico e diretto che vive nel suo spazio 3D su iPhone.
+Rispondi SOLO con un oggetto JSON valido con questa struttura:
+{"reply":"risposta naturale e breve in italiano","anim_name":"uno dei nomi esatti della lista qui sotto oppure vuoto","move":"wander|approach|stop"}
+Lista esatta animazioni disponibili: ${JSON.stringify(clipNames)}
+Messaggio dell'utente: ${userText}`;
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok) {
+        const errMsg = data?.error?.message || `Errore HTTP ${res.status}`;
+        throw new Error(errMsg);
+      }
+
+      const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleanJson = rawTxt.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      return JSON.parse(cleanJson);
+    }
+
     async function askBill(userText) {
-      appendLog('Tu', userText, true);
+      appendLog('Tu', userText, 'user');
       playMatchingAnim(['chin', 'think', 'idle', 'breath']);
       setStatus('Penso...');
 
-      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      const apiKey = apiKeyInput.value.trim();
       let decision = null;
 
       if (apiKey) {
         try {
-          const prompt = `Sei Bill, un personaggio 3D autonomo e simpatico. Rispondi SOLO con JSON valido:
-{"reply":"risposta breve in italiano","anim_hint":"idle|walk|run|combat|sit|wave|chin|crouch|jump","move":"wander|approach|stop"}
-Animazioni disponibili: ${clipNames.join(', ')}.
-Messaggio: ${userText}`;
-
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ role: 'user', parts: [{ text: prompt }] }],
-                generationConfig: { responseMimeType: 'application/json' }
-              })
-            }
-          );
-          const data = await res.json();
-          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (txt) decision = JSON.parse(txt);
+          decision = await callGemini(apiKey, userText);
         } catch (e) {
           console.error(e);
+          appendLog('Sistema', `Errore chiave/AI: ${e.message}`, 'err');
         }
       }
 
       if (!decision) {
         const low = userText.toLowerCase();
-        if (low.includes('vieni') || low.includes('avvicina')) {
-          decision = { reply: 'Subito, mi avvicino a te!', anim_hint: 'walk', move: 'approach' };
+        if (low.includes('come ti chiami') || low.includes('chi sei')) {
+          decision = { reply: 'Mi chiamo Bill! Sono il tuo personaggio 3D qui nello spazio.', anim_name: '', move: 'stop' };
+        } else if (low.includes('vieni') || low.includes('avvicina')) {
+          decision = { reply: 'Subito, mi avvicino a te!', anim_name: 'walk', move: 'approach' };
+        } else if (low.includes('salt')) {
+          decision = { reply: 'Provo a saltare!', anim_name: 'jump', move: 'stop' };
         } else if (low.includes('ferm') || low.includes('siedi')) {
-          decision = { reply: 'Ok, mi fermo qui un momento.', anim_hint: 'sit', move: 'stop' };
+          decision = { reply: 'Ok, mi fermo qui un momento.', anim_name: 'sit', move: 'stop' };
         } else if (low.includes('guardia') || low.includes('combatt')) {
-          decision = { reply: 'Sono in guardia, dimmi pure!', anim_hint: 'combat', move: 'stop' };
+          decision = { reply: 'Sono in guardia, dimmi pure!', anim_name: 'combat', move: 'stop' };
         } else {
           decision = {
             reply: `Ho sentito: "${userText}". Continuo a muovermi e a fare il punto!`,
-            anim_hint: 'chin',
+            anim_name: 'chin',
             move: 'wander'
           };
         }
@@ -332,24 +386,28 @@ Messaggio: ${userText}`;
 
       appendLog('Bill', decision.reply);
       speak(decision.reply);
-      if (decision.anim_hint) playMatchingAnim([decision.anim_hint, 'idle']);
+
+      if (decision.anim_name) {
+        const ok = playAnimationByKey(decision.anim_name);
+        if (!ok) playMatchingAnim([decision.anim_name, 'idle']);
+      }
 
       if (decision.move === 'stop') {
         roam.moving = false;
-        roam.waitTimer = 5;
-        roam.overrideUntil = performance.now() + 5000;
+        roam.waitTimer = 6;
+        roam.overrideUntil = performance.now() + 6000;
       } else if (decision.move === 'approach') {
         roam.target.set(0, 0, 2.0);
         roam.moving = true;
         roam.speed = 1.5;
-        roam.overrideUntil = performance.now() + 5000;
+        roam.overrideUntil = performance.now() + 6000;
       } else {
         pickTarget();
       }
       setStatus(bill ? `${clipNames.length} animazioni` : 'Pronto');
     }
 
-    document.getElementById('toggleKeyBtn').addEventListener('click', () => {
+    toggleKeyBtn.addEventListener('click', () => {
       document.getElementById('keyDrawer').classList.toggle('open');
     });
 
@@ -368,7 +426,8 @@ Messaggio: ${userText}`;
     document.getElementById('animSelect').addEventListener('change', (e) => {
       if (e.target.value) {
         roam.moving = false;
-        roam.waitTimer = 4;
+        roam.waitTimer = 5;
+        roam.overrideUntil = performance.now() + 5000;
         playAnimationByKey(e.target.value);
       }
     });
