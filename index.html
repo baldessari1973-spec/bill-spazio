@@ -17,7 +17,7 @@
       position: fixed;
       top: max(12px, env(safe-area-inset-top));
       left: 12px; right: 12px;
-      display: flex; flex-wrap: wrap; gap: 8px;
+      display: flex; gap: 10px;
       justify-content: space-between; align-items: flex-start;
       z-index: 20; pointer-events: none;
     }
@@ -33,16 +33,46 @@
     }
     #topBox {
       display: flex; flex-direction: column; gap: 6px;
-      min-width: 210px; max-width: 310px; font-size: 12px;
+      min-width: 175px; max-width: 240px; font-size: 12px;
     }
     .titleRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .badge {
       font-size: 11px; padding: 2px 8px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(125, 211, 252, 0.3);
+      white-space: nowrap;
     }
-    .toggles { display: flex; gap: 12px; flex-wrap: wrap; }
-    label { display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: 12px; }
-    input[type="checkbox"] { width: 16px; height: 16px; accent-color: #0ea5e9; }
+    .gearWrap {
+      position: relative;
+      display: flex; flex-direction: column; align-items: flex-end;
+    }
+    #gearBtn {
+      width: 42px; height: 42px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; border-radius: 14px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    #gearBtn.activeKey {
+      border-color: #34d399;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.45);
+    }
+    #settingsMenu {
+      display: none;
+      margin-top: 8px;
+      width: 268px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    #settingsMenu.open { display: block; }
+    .secTitle {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: #94a3b8;
+      margin: 8px 0 6px;
+    }
+    .secTitle:first-child { margin-top: 0; }
+    .toggles { display: flex; flex-direction: column; gap: 8px; }
+    label { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; }
+    input[type="checkbox"] { width: 17px; height: 17px; accent-color: #0ea5e9; }
     select, input, button {
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -50,7 +80,11 @@
       color: #f8fafc;
       font-size: 14px;
     }
-    select { padding: 7px 10px; width: 100%; }
+    select { padding: 8px 10px; width: 100%; }
+    .divider {
+      height: 1px; background: rgba(255, 255, 255, 0.1);
+      margin: 10px 0;
+    }
     #chatbox {
       position: fixed;
       left: 10px; right: 10px;
@@ -75,14 +109,8 @@
     }
     button:active { transform: scale(0.98); }
     button.secondary { background: #334155; border-color: #64748b; }
-    button.activeKey { background: #065f46; border-color: #34d399; }
-    #keyDrawer {
-      display: none; margin-top: 8px; padding-top: 8px;
-      border-top: 1px solid rgba(255,255,255,0.1);
-    }
-    #keyDrawer.open { display: block; }
-    #keyDrawer input { width: 100%; padding: 8px 10px; font-size: 13px; }
-    .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    input[type="password"] { width: 100%; padding: 8px 10px; font-size: 13px; }
+    .hint { font-size: 11px; color: #94a3b8; margin-top: 5px; line-height: 1.35; }
     .hint.ok { color: #6ee7b7; }
   </style>
   <script type="importmap">
@@ -101,17 +129,33 @@
         <strong>Bill</strong>
         <span class="badge" id="statusBadge">Caricamento...</span>
       </div>
-      <div class="toggles">
-        <label><input type="checkbox" id="autoRoam" checked /> Si muove da solo</label>
-        <label><input type="checkbox" id="voiceOut" checked /> Voce</label>
-      </div>
-      <select id="animSelect">
-        <option value="">Animazioni (in attesa di bill.glb)</option>
-      </select>
+      <div id="envBadge" class="hint" style="margin-top: 0;">Ambiente: Spazio notturno</div>
     </div>
 
-    <div class="panel">
-      <button id="toggleKeyBtn" class="secondary" style="padding: 8px 11px; font-size: 12px;">AI / Chiave</button>
+    <div class="gearWrap">
+      <button id="gearBtn" title="Impostazioni" aria-label="Impostazioni">⚙️</button>
+
+      <div class="panel" id="settingsMenu">
+        <div class="secTitle">Sfondo e ambiente</div>
+        <select id="bgSelect">
+          <option value="space">Spazio notturno</option>
+          <option value="desert">Deserto</option>
+          <option value="beach">Spiaggia</option>
+          <option value="city">Città</option>
+        </select>
+
+        <div class="divider"></div>
+        <div class="secTitle">Comportamento</div>
+        <div class="toggles">
+          <label><input type="checkbox" id="autoRoam" checked /> Si muove da solo</label>
+          <label><input type="checkbox" id="voiceOut" checked /> Voce</label>
+        </div>
+
+        <div class="divider"></div>
+        <div class="secTitle">Chiave API Gemini</div>
+        <input type="password" id="apiKeyInput" placeholder="Incolla chiave API (AIza...)" />
+        <div class="hint" id="keyHint">Senza chiave usa risposte locali. Salvata su questo iPhone.</div>
+      </div>
     </div>
   </div>
 
@@ -124,10 +168,6 @@
       <button id="sendBtn">Invia</button>
       <button id="micBtn" class="secondary" title="Parla">Mic</button>
     </div>
-    <div id="keyDrawer">
-      <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave API Gemini (AIza...)" />
-      <div class="hint" id="keyHint">Senza chiave usa risposte locali. Incollando la chiave viene salvata su questo iPhone.</div>
-    </div>
   </div>
 
   <script type="module">
@@ -135,9 +175,72 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+    const ENVIRONMENTS = {
+      space: {
+        label: 'Spazio notturno',
+        bg: 0x0d121a,
+        fogColor: 0x0d121a,
+        fogNear: 11,
+        fogFar: 26,
+        floorColor: 0x1e293b,
+        floorRoughness: 0.85,
+        showGrid: true,
+        hemiSky: 0xffffff,
+        hemiGround: 0x334155,
+        hemiIntensity: 1.25,
+        dirColor: 0xffffff,
+        dirIntensity: 2.0
+      },
+      desert: {
+        label: 'Deserto',
+        bg: 0xe8b878,
+        fogColor: 0xe6be86,
+        fogNear: 10,
+        fogFar: 25,
+        floorColor: 0xd99b52,
+        floorRoughness: 0.95,
+        showGrid: false,
+        hemiSky: 0xfff3d6,
+        hemiGround: 0xb87635,
+        hemiIntensity: 1.35,
+        dirColor: 0xfff0cc,
+        dirIntensity: 2.3
+      },
+      beach: {
+        label: 'Spiaggia',
+        bg: 0x7dd3fc,
+        fogColor: 0x99defe,
+        fogNear: 11,
+        fogFar: 26,
+        floorColor: 0xf3dfa2,
+        floorRoughness: 0.9,
+        showGrid: false,
+        hemiSky: 0xe0f7ff,
+        hemiGround: 0xd8be78,
+        hemiIntensity: 1.4,
+        dirColor: 0xffffff,
+        dirIntensity: 2.2
+      },
+      city: {
+        label: 'Città',
+        bg: 0x334155,
+        fogColor: 0x3b495e,
+        fogNear: 10,
+        fogFar: 25,
+        floorColor: 0x272b33,
+        floorRoughness: 0.8,
+        showGrid: true,
+        hemiSky: 0xe2e8f0,
+        hemiGround: 0x1e293b,
+        hemiIntensity: 1.2,
+        dirColor: 0xf8fafc,
+        dirIntensity: 2.0
+      }
+    };
+
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d121a);
-    scene.fog = new THREE.Fog(0x0d121a, 11, 26);
+    scene.background = new THREE.Color(ENVIRONMENTS.space.bg);
+    scene.fog = new THREE.Fog(ENVIRONMENTS.space.fogColor, ENVIRONMENTS.space.fogNear, ENVIRONMENTS.space.fogFar);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(0, 2.1, 5.2);
@@ -153,16 +256,16 @@
     controls.target.set(0, 1.0, 0);
     controls.update();
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.25));
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.25);
+    scene.add(hemiLight);
+
     const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
     dirLight.position.set(4, 8, 5);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(9.5, 48),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
-    );
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(9.5, 48), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
@@ -170,11 +273,81 @@
     const grid = new THREE.GridHelper(18, 18, 0x475569, 0x243042);
     scene.add(grid);
 
+    const bgSelect = document.getElementById('bgSelect');
+    const envBadge = document.getElementById('envBadge');
+
+    function applyEnvironment(key) {
+      const env = ENVIRONMENTS[key] || ENVIRONMENTS.space;
+      scene.background = new THREE.Color(env.bg);
+      scene.fog = new THREE.Fog(env.fogColor, env.fogNear, env.fogFar);
+      floorMat.color.setHex(env.floorColor);
+      floorMat.roughness = env.floorRoughness;
+      grid.visible = env.showGrid;
+      hemiLight.color.setHex(env.hemiSky);
+      hemiLight.groundColor.setHex(env.hemiGround);
+      hemiLight.intensity = env.hemiIntensity;
+      dirLight.color.setHex(env.dirColor);
+      dirLight.intensity = env.dirIntensity;
+      envBadge.textContent = `Ambiente: ${env.label}`;
+      localStorage.setItem('bill_env', key);
+    }
+
+    const savedEnv = localStorage.getItem('bill_env') || 'space';
+    bgSelect.value = ENVIRONMENTS[savedEnv] ? savedEnv : 'space';
+    applyEnvironment(bgSelect.value);
+    bgSelect.addEventListener('change', (e) => applyEnvironment(e.target.value));
+
     let bill = null;
     let mixer = null;
     let currentAction = null;
+    let currentAnimName = '';
     const actionsByName = {};
     const clipNames = [];
+
+    const armBones = {
+      leftUpperArm: null,
+      rightUpperArm: null,
+      leftForeArm: null,
+      rightForeArm: null
+    };
+
+    function findArmBones(root) {
+      root.traverse((obj) => {
+        if (!obj.isBone) return;
+        const n = (obj.name || '').toLowerCase();
+        if (!armBones.leftUpperArm && (n.includes('upperarm.l') || n.includes('upper_arm.l') || n.includes('leftarm') || n.includes('arm_l') || n.includes('l_upperarm') || n.includes('shoulder.l'))) {
+          armBones.leftUpperArm = obj;
+        }
+        if (!armBones.rightUpperArm && (n.includes('upperarm.r') || n.includes('upper_arm.r') || n.includes('rightarm') || n.includes('arm_r') || n.includes('r_upperarm') || n.includes('shoulder.r'))) {
+          armBones.rightUpperArm = obj;
+        }
+        if (!armBones.leftForeArm && (n.includes('forearm.l') || n.includes('lower_arm.l') || n.includes('leftforearm') || n.includes('forearm_l') || n.includes('l_forearm'))) {
+          armBones.leftForeArm = obj;
+        }
+        if (!armBones.rightForeArm && (n.includes('forearm.r') || n.includes('lower_arm.r') || n.includes('rightforearm') || n.includes('forearm_r') || n.includes('r_forearm'))) {
+          armBones.rightForeArm = obj;
+        }
+      });
+    }
+        function relaxArmsDuringLocomotion() {
+      const isLocomotion = /walk|run|sprint|sneak|crouch|jog|move/.test(currentAnimName);
+      if (!isLocomotion) return;
+
+      if (armBones.leftUpperArm) {
+        armBones.leftUpperArm.rotation.z += 0.16;
+        armBones.leftUpperArm.rotation.x *= 0.72;
+      }
+      if (armBones.rightUpperArm) {
+        armBones.rightUpperArm.rotation.z -= 0.16;
+        armBones.rightUpperArm.rotation.x *= 0.72;
+      }
+      if (armBones.leftForeArm) {
+        armBones.leftForeArm.rotation.y *= 0.65;
+      }
+      if (armBones.rightForeArm) {
+        armBones.rightForeArm.rotation.y *= 0.65;
+      }
+    }
 
     const statusBadge = document.getElementById('statusBadge');
     function setStatus(txt) { statusBadge.textContent = txt; }
@@ -201,8 +374,13 @@
     function playAnimationByKey(key) {
       if (!mixer || !key) return false;
       const k = key.toLowerCase().trim();
-      const next = actionsByName[k] || Object.entries(actionsByName).find(([name]) => name.includes(k))?.[1];
-      if (!next) return false;
+      const entry = actionsByName[k]
+        ? [k, actionsByName[k]]
+        : Object.entries(actionsByName).find(([name]) => name.includes(k));
+      if (!entry) return false;
+
+      const [matchedName, next] = entry;
+      currentAnimName = matchedName;
       if (next === currentAction) return true;
       next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       if (currentAction) currentAction.crossFadeTo(next, 0.35, true);
@@ -240,24 +418,21 @@
     }
 
     const apiKeyInput = document.getElementById('apiKeyInput');
-    const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+    const gearBtn = document.getElementById('gearBtn');
+    const settingsMenu = document.getElementById('settingsMenu');
     const keyHint = document.getElementById('keyHint');
 
     function updateKeyUI() {
       const val = apiKeyInput.value.trim();
       if (val) {
         localStorage.setItem('bill_gemini_key', val);
-        toggleKeyBtn.textContent = 'AI Attiva ✓';
-        toggleKeyBtn.classList.remove('secondary');
-        toggleKeyBtn.classList.add('activeKey');
+        gearBtn.classList.add('activeKey');
         keyHint.textContent = 'Chiave salvata su questo iPhone. Bill usa Gemini per rispondere.';
         keyHint.classList.add('ok');
       } else {
         localStorage.removeItem('bill_gemini_key');
-        toggleKeyBtn.textContent = 'AI / Chiave';
-        toggleKeyBtn.classList.add('secondary');
-        toggleKeyBtn.classList.remove('activeKey');
-        keyHint.textContent = 'Senza chiave usa risposte locali. Incollando la chiave viene salvata su questo iPhone.';
+        gearBtn.classList.remove('activeKey');
+        keyHint.textContent = 'Senza chiave usa risposte locali. Salvata su questo iPhone.';
         keyHint.classList.remove('ok');
       }
     }
@@ -281,21 +456,15 @@
             obj.receiveShadow = true;
           }
         });
+        findArmBones(bill);
         scene.add(bill);
 
         mixer = new THREE.AnimationMixer(bill);
-        const animSelect = document.getElementById('animSelect');
-        animSelect.innerHTML = '<option value="">Scegli un\'animazione...</option>';
-
         gltf.animations.forEach((clip, i) => {
           const rawName = clip.name || `anim_${i + 1}`;
           const key = rawName.toLowerCase();
           clipNames.push(rawName);
           actionsByName[key] = mixer.clipAction(clip);
-          const opt = document.createElement('option');
-          opt.value = key;
-          opt.textContent = `${i + 1}. ${rawName}`;
-          animSelect.appendChild(opt);
         });
 
         playMatchingAnim(['idle', 'breath', 'stand', clipNames[0]?.toLowerCase()].filter(Boolean));
@@ -418,8 +587,15 @@ Messaggio dell'utente: ${userText}`;
       setStatus(bill ? `${clipNames.length} animazioni` : 'Pronto');
     }
 
-    toggleKeyBtn.addEventListener('click', () => {
-      document.getElementById('keyDrawer').classList.toggle('open');
+    gearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsMenu.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!settingsMenu.contains(e.target) && e.target !== gearBtn) {
+        settingsMenu.classList.remove('open');
+      }
     });
 
     document.getElementById('sendBtn').addEventListener('click', () => {
@@ -432,15 +608,6 @@ Messaggio dell'utente: ${userText}`;
 
     document.getElementById('promptInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') document.getElementById('sendBtn').click();
-    });
-
-    document.getElementById('animSelect').addEventListener('change', (e) => {
-      if (e.target.value) {
-        roam.moving = false;
-        roam.waitTimer = 5;
-        roam.overrideUntil = performance.now() + 5000;
-        playAnimationByKey(e.target.value);
-      }
     });
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -464,7 +631,10 @@ Messaggio dell'utente: ${userText}`;
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.1);
-      if (mixer) mixer.update(dt);
+      if (mixer) {
+        mixer.update(dt);
+        relaxArmsDuringLocomotion();
+      }
 
       const autoRoam = document.getElementById('autoRoam').checked;
       const now = performance.now();
